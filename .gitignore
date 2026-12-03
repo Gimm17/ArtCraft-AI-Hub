@@ -1,0 +1,33 @@
+# Build outputs (.NET 8 WPF)
+bin/
+obj/
+publish/
+.vs/
+
+# Node dependencies (gemini-proxy)
+gemini-proxy/node_modules/
+
+# Separate sub-repo (ArtCraft-Studio-MCP)
+gemini-extension/
+
+# Logs & local runtime state
+*.log
+err.log
+live-preview.png
+live-draw-settings.json
+gemini-web-mcp.json
+
+# Local scratch / sample JSONs & helper scripts
+build_cover_bab5.ps1
+refine_cover_text.ps1
+designcraft_commands.json
+doc_inspect.json
+fonts.json
+render_page_1.json
+REDESIGN_UI_UX/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

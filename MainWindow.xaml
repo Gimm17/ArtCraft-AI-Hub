@@ -1,0 +1,1538 @@
+<Window x:Class="ArtCraftAIHub.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ArtCraft AI Hub — Studio Bridge &amp; Skills Center (v2.8)"
+        Height="752" Width="1180" MinHeight="680" MinWidth="1040"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        Background="#FFF0C5" Foreground="#172B2D"
+        Icon="pack://application:,,,/icon.ico"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        RenderOptions.ClearTypeHint="Enabled"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        FontFamily="Segoe UI, Inter, Segoe UI Variable Text, Arial"
+        FontSize="12.5"
+        StateChanged="Window_StateChanged"
+        PreviewKeyDown="Window_PreviewKeyDown">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="32" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" />
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <!-- WARM COMPACT STUDIO DESIGN TOKENS -->
+        <SolidColorBrush x:Key="WarmCanvas" Color="#FFF0C5" />
+        <SolidColorBrush x:Key="WarmSurface" Color="#FFF8E6" />
+        <SolidColorBrush x:Key="WarmSurfaceAlt" Color="#FDF3D6" />
+        <SolidColorBrush x:Key="WarmLeftRail" Color="#F5E2B2" />
+        <SolidColorBrush x:Key="WarmTitleBar" Color="#F2DEAA" />
+        <SolidColorBrush x:Key="WarmTableHeader" Color="#F3DFAD" />
+        <SolidColorBrush x:Key="WarmBorder" Color="#D6BE85" />
+        <SolidColorBrush x:Key="WarmBorderSoft" Color="#E8D7AD" />
+        <SolidColorBrush x:Key="WarmPrimary" Color="#FF8C52" />
+        <SolidColorBrush x:Key="WarmTeal" Color="#359FA0" />
+        <SolidColorBrush x:Key="WarmTealDark" Color="#287C7D" />
+        <SolidColorBrush x:Key="WarmMint" Color="#8AD6D1" />
+        <SolidColorBrush x:Key="WarmInk" Color="#172B2D" />
+        <SolidColorBrush x:Key="WarmInkMuted" Color="#546D6E" />
+        <SolidColorBrush x:Key="WarmConsoleBg" Color="#172B2D" />
+
+        <!-- Neutral Cream Button -->
+        <Style x:Key="WarmBtn" TargetType="Button">
+            <Setter Property="Foreground" Value="#172B2D" />
+            <Setter Property="Background" Value="#FFF8E6" />
+            <Setter Property="BorderBrush" Value="#D6BE85" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#F3DFAD" />
+                                <Setter TargetName="b" Property="BorderBrush" Value="#C4A86B" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#E8D096" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Primary Coral CTA Button (#FF8C52) -->
+        <Style x:Key="WarmPrimaryBtn" TargetType="Button" BasedOn="{StaticResource WarmBtn}">
+            <Setter Property="Background" Value="#FF8C52" />
+            <Setter Property="BorderBrush" Value="#E6763E" />
+            <Setter Property="Foreground" Value="#FFFDF5" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#F0783D" />
+                                <Setter TargetName="b" Property="BorderBrush" Value="#D95D22" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#D95D22" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Teal Action / Active Button (#359FA0) -->
+        <Style x:Key="WarmTealBtn" TargetType="Button" BasedOn="{StaticResource WarmBtn}">
+            <Setter Property="Background" Value="#359FA0" />
+            <Setter Property="BorderBrush" Value="#287C7D" />
+            <Setter Property="Foreground" Value="#FFFDF5" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#2D8D8E" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#247374" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Inactive / Standby Button -->
+        <Style x:Key="WarmInactiveBtn" TargetType="Button" BasedOn="{StaticResource WarmBtn}">
+            <Setter Property="Background" Value="#F5E4B8" />
+            <Setter Property="BorderBrush" Value="#DFCA96" />
+            <Setter Property="Foreground" Value="#758988" />
+            <Setter Property="Opacity" Value="0.72" />
+            <Setter Property="Cursor" Value="Arrow" />
+        </Style>
+
+        <!-- Console Action Button (Dark #1F373A) -->
+        <Style x:Key="ConsoleBtn" TargetType="Button">
+            <Setter Property="Foreground" Value="#D2E5E6" />
+            <Setter Property="Background" Value="#1F373A" />
+            <Setter Property="BorderBrush" Value="#2C4C4F" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="9,3" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#2C4C4F" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Titlebar Chrome Button -->
+        <Style x:Key="ChromeBtn" TargetType="Button">
+            <Setter Property="Foreground" Value="#556D6E" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#E8D29B" />
+                                <Setter Property="Foreground" Value="#172B2D" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Micro Link Button -->
+        <Style x:Key="WarmLinkBtn" TargetType="Button">
+            <Setter Property="Foreground" Value="#546D6E" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Padding" Value="4,2" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="#172B2D" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Left Rail Navigation Item -->
+        <Style x:Key="WarmNavBtn" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#334A4B" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="navB" Background="{TemplateBinding Background}" CornerRadius="6" Padding="10,0">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="navB" Property="Background" Value="#EAD59F" />
+                                <Setter Property="Foreground" Value="#172B2D" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="navB" Property="Background" Value="#359FA0" />
+                                <Setter Property="Foreground" Value="#FFFDF5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Segmented Pill RadioButton (Mode Selector: Live GUI | CLI | Standby) -->
+        <Style x:Key="WarmSegRadio" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#546D6E" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="7,2" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="seg" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="#172B2D" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="seg" Property="Background" Value="#359FA0" />
+                                <Setter TargetName="seg" Property="BorderBrush" Value="#287C7D" />
+                                <Setter Property="Foreground" Value="#FFFDF5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Soft Outline Segmented RadioButton (Standby / Headless pill) -->
+        <Style x:Key="WarmSoftSegRadio" TargetType="RadioButton" BasedOn="{StaticResource WarmSegRadio}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="seg" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="#172B2D" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="seg" Property="Background" Value="#FFF8E6" />
+                                <Setter TargetName="seg" Property="BorderBrush" Value="#D6BE85" />
+                                <Setter Property="Foreground" Value="#172B2D" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Speed Pill RadioButton (0ms | 50ms | 110ms) -->
+        <Style x:Key="WarmSpeedRadio" TargetType="RadioButton" BasedOn="{StaticResource WarmSegRadio}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="seg" Background="Transparent" CornerRadius="4" Padding="6,2">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="#172B2D" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="seg" Property="Background" Value="#FF8C52" />
+                                <Setter Property="Foreground" Value="#172B2D" />
+                                <Setter Property="FontWeight" Value="Bold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Skills Filter Chip -->
+        <Style x:Key="WarmFilterChip" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#334A4B" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="chip" Background="#FFF8E6" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="5" Padding="10,5" Margin="0,0,6,0">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="chip" Property="Background" Value="#F3DFAD" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="chip" Property="Background" Value="#359FA0" />
+                                <Setter TargetName="chip" Property="BorderBrush" Value="#287C7D" />
+                                <Setter Property="Foreground" Value="#FFFDF5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Warm Input TextBox -->
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="#FFF8E6" />
+            <Setter Property="Foreground" Value="#172B2D" />
+            <Setter Property="BorderBrush" Value="#D6BE85" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="CaretBrush" Value="#287C7D" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="tbBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="1" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter TargetName="tbBorder" Property="BorderBrush" Value="#359FA0" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Warm CheckBox -->
+        <Style x:Key="WarmCheck" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#287C7D" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+
+        <!-- Warm Studio ComboBox -->
+        <Style x:Key="WarmComboBox" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="#172B2D" />
+            <Setter Property="Background" Value="#FFF8E6" />
+            <Setter Property="BorderBrush" Value="#D6BE85" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton Name="ToggleButton"
+                                          Focusable="False"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          ClickMode="Press">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="#FDF3D6" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="5" Padding="6,3">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="14" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="1" Text="▾" Foreground="#546D6E" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" />
+                                            </Grid>
+                                        </Border>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter Name="ContentSite"
+                                              IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              Margin="8,3,20,3"
+                                              VerticalAlignment="Center"
+                                              HorizontalAlignment="Left" />
+                            <Popup Name="Popup"
+                                   Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="Fade">
+                                <Border Background="#FFF8E6" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="5" MinWidth="{TemplateBinding ActualWidth}" Margin="0,2,0,0">
+                                    <ScrollViewer SnapsToDevicePixels="True" MaxHeight="240">
+                                        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained" />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ComboBoxItem">
+                        <Setter Property="Foreground" Value="#172B2D" />
+                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="Padding" Value="9,5" />
+                        <Setter Property="Cursor" Value="Hand" />
+                        <Style.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter Property="Background" Value="#F3DFAD" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Background" Value="#E2F4F2" />
+                                <Setter Property="Foreground" Value="#287C7D" />
+                                <Setter Property="FontWeight" Value="Bold" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="RootWindowBorder" Background="#FFF0C5" BorderBrush="#CBB279" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="32" /> <!-- Custom Warm Titlebar -->
+                <RowDefinition Height="*" />  <!-- Left Rail + Main Workspace -->
+            </Grid.RowDefinitions>
+
+            <!-- 1. CUSTOM WARM TITLEBAR -->
+            <Border Grid.Row="0" Background="#F2DEAA" BorderBrush="#D8C088" BorderThickness="0,0,0,1" Padding="12,0">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="11" Height="11" CornerRadius="2.5" Background="#FF8C52" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock Text="ArtCraft AI Hub — Studio Bridge &amp; Skills Center" FontSize="11.5" FontWeight="SemiBold" Foreground="#172B2D" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <Border Background="#359FA0" CornerRadius="3" Padding="6,1" VerticalAlignment="Center">
+                            <TextBlock Text="v2.8" FontSize="10" FontWeight="Bold" Foreground="#FFFDF5" FontFamily="Consolas, monospace" />
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Style="{StaticResource ChromeBtn}" Content="—" Click="BtnWinMin_Click" ToolTip="Minimize" />
+                        <Button x:Name="BtnWinMax" Style="{StaticResource ChromeBtn}" Content="□" Click="BtnWinMax_Click" ToolTip="Maximize / Restore" />
+                        <Button Style="{StaticResource ChromeBtn}" Foreground="#D95D22" FontSize="13.5" Content="×" Click="BtnWinClose_Click" ToolTip="Close" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 2. APP BODY: PERSISTENT LEFT RAIL + MAIN WORKSPACE -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="206" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- LEFT NAVIGATION RAIL -->
+                <Border Grid.Column="0" Background="#F5E2B2" BorderBrush="#DBC48D" BorderThickness="0,0,1,0" Padding="12,12,12,10">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" /> <!-- Brand + Nav -->
+                            <RowDefinition Height="Auto" /> <!-- Context Card -->
+                            <RowDefinition Height="*" />    <!-- Spacer -->
+                            <RowDefinition Height="Auto" /> <!-- Bottom Daemon / Actions -->
+                        </Grid.RowDefinitions>
+
+                        <!-- Top: Brand + Navigation -->
+                        <StackPanel Grid.Row="0">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                <Border Width="34" Height="34" CornerRadius="7" Background="#FF8C52" Margin="0,0,10,0">
+                                    <Grid>
+                                        <TextBlock Text="AC" FontSize="13" FontWeight="Bold" Foreground="#FFFDF5" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <Image x:Name="ImgAppIcon" Visibility="Collapsed" />
+                                    </Grid>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="ArtCraft Hub" FontSize="14.5" FontWeight="Bold" Foreground="#172B2D" />
+                                    <TextBlock Text="STUDIO MCP BRIDGE" FontSize="9.5" FontWeight="SemiBold" Foreground="#637877" FontFamily="Consolas, monospace" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <TextBlock Text="WORKSPACE" FontSize="10" FontWeight="Bold" Foreground="#6B7E7C" FontFamily="Consolas, monospace" Margin="4,0,0,6" />
+
+                            <RadioButton Name="TabBridge" Style="{StaticResource WarmNavBtn}" IsChecked="True" Checked="TabChanged">
+                                <Grid>
+                                    <TextBlock Text="Bridge &amp; Apps" VerticalAlignment="Center" />
+                                    <TextBlock Name="TxtNavBridgeCount" Text="0/8" FontSize="11" FontFamily="Consolas, monospace" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center" Opacity="0.9" />
+                                </Grid>
+                            </RadioButton>
+
+                            <RadioButton Name="TabSkills" Style="{StaticResource WarmNavBtn}" Checked="TabChanged">
+                                <Grid>
+                                    <TextBlock Text="Skills Matrix" VerticalAlignment="Center" />
+                                    <TextBlock Name="TxtNavSkillsCount" Text="22" FontSize="11" FontFamily="Consolas, monospace" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center" Opacity="0.85" />
+                                </Grid>
+                            </RadioButton>
+
+                            <RadioButton Name="TabTerminal" Style="{StaticResource WarmNavBtn}" Checked="TabChanged">
+                                <Grid>
+                                    <TextBlock Text="MCP Console" VerticalAlignment="Center" />
+                                    <TextBlock Text="RPC" FontSize="10" FontFamily="Consolas, monospace" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center" Opacity="0.85" />
+                                </Grid>
+                            </RadioButton>
+
+                            <RadioButton Name="TabConfigs" Style="{StaticResource WarmNavBtn}" Checked="TabChanged">
+                                <Grid>
+                                    <TextBlock Text="Sync &amp; Config" VerticalAlignment="Center" />
+                                    <TextBlock Text="4/4" FontSize="11" FontFamily="Consolas, monospace" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center" Opacity="0.85" />
+                                </Grid>
+                            </RadioButton>
+                        </StackPanel>
+
+                        <!-- Middle Context Card (changes cleanly with active tab) -->
+                        <Grid Grid.Row="1" Margin="0,12,0,0">
+                            <!-- Bridge Context -->
+                            <Border x:Name="RailCardBridge" Background="#FFF8E6" BorderBrush="#DFCA96" BorderThickness="1" CornerRadius="6" Padding="10,9">
+                                <StackPanel>
+                                    <TextBlock Text="SYNCED AI RUNTIMES" FontSize="9.5" FontWeight="Bold" Foreground="#6B7E7C" FontFamily="Consolas, monospace" Margin="0,0,0,7" />
+                                    <Grid Margin="0,0,0,4">
+                                        <TextBlock Text="Antigravity" FontSize="11.5" FontWeight="SemiBold" Foreground="#172B2D" />
+                                        <Ellipse Width="6" Height="6" Fill="#359FA0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Grid Margin="0,0,0,4">
+                                        <TextBlock Text="Claude Code CLI" FontSize="11.5" FontWeight="SemiBold" Foreground="#172B2D" />
+                                        <Ellipse Width="6" Height="6" Fill="#359FA0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Grid Margin="0,0,0,4">
+                                        <TextBlock Text="OpenAI Codex" FontSize="11.5" FontWeight="SemiBold" Foreground="#172B2D" />
+                                        <Ellipse Width="6" Height="6" Fill="#359FA0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Grid>
+                                        <TextBlock Text="Claude Desktop" FontSize="11.5" FontWeight="SemiBold" Foreground="#172B2D" />
+                                        <Ellipse Width="6" Height="6" Fill="#359FA0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Skills Context -->
+                            <Border x:Name="RailCardSkills" Visibility="Collapsed" Background="#FFF8E6" BorderBrush="#DFCA96" BorderThickness="1" CornerRadius="6" Padding="10,9">
+                                <StackPanel>
+                                    <TextBlock Text="SKILL COVERAGE" FontSize="9.5" FontWeight="Bold" Foreground="#6B7E7C" FontFamily="Consolas, monospace" Margin="0,0,0,7" />
+                                    <Grid Margin="0,0,0,4">
+                                        <TextBlock Text="Fig / Photo UI" FontSize="11.5" FontWeight="SemiBold" Foreground="#172B2D" />
+                                        <TextBlock Text="8" FontSize="11.5" FontWeight="Bold" Foreground="#287C7D" FontFamily="Consolas, monospace" HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <Grid Margin="0,0,0,4">
+                                        <TextBlock Text="Grid / Data" FontSize="11.5" FontWeight="SemiBold" Foreground="#172B2D" />
+                                        <TextBlock Text="2" FontSize="11.5" FontWeight="Bold" Foreground="#287C7D" FontFamily="Consolas, monospace" HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <Grid Margin="0,0,0,4">
+                                        <TextBlock Text="Docs / Decks" FontSize="11.5" FontWeight="SemiBold" Foreground="#172B2D" />
+                                        <TextBlock Text="7" FontSize="11.5" FontWeight="Bold" Foreground="#287C7D" FontFamily="Consolas, monospace" HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <Grid>
+                                        <TextBlock Text="Omni &amp; Motion" FontSize="11.5" FontWeight="SemiBold" Foreground="#172B2D" />
+                                        <TextBlock Text="5" FontSize="11.5" FontWeight="Bold" Foreground="#D95D22" FontFamily="Consolas, monospace" HorizontalAlignment="Right" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Console Context -->
+                            <Border x:Name="RailCardConsole" Visibility="Collapsed" Background="#FFF8E6" BorderBrush="#DFCA96" BorderThickness="1" CornerRadius="6" Padding="10,9">
+                                <StackPanel>
+                                    <TextBlock Text="RECENT RPC CALLS" FontSize="9.5" FontWeight="Bold" Foreground="#6B7E7C" FontFamily="Consolas, monospace" Margin="0,0,0,7" />
+                                    <TextBlock x:Name="TxtRecentRpc" Text="inspect_document  200&#x0a;command.batch     200&#x0a;view.zoomFit      200" FontSize="11" Foreground="#287C7D" FontFamily="Consolas, monospace" LineHeight="17" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Configs Context -->
+                            <Border x:Name="RailCardConfigs" Visibility="Collapsed" Background="#FFF8E6" BorderBrush="#DFCA96" BorderThickness="1" CornerRadius="6" Padding="10,9">
+                                <StackPanel>
+                                    <TextBlock Text="WATCHER STATUS" FontSize="9.5" FontWeight="Bold" Foreground="#6B7E7C" FontFamily="Consolas, monospace" Margin="0,0,0,7" />
+                                    <Grid Margin="0,0,0,4">
+                                        <TextBlock Text="Inotify" FontSize="11.5" FontWeight="SemiBold" Foreground="#172B2D" />
+                                        <TextBlock Text="ACTIVE" FontSize="10.5" FontWeight="Bold" Foreground="#287C7D" FontFamily="Consolas, monospace" HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <Grid>
+                                        <TextBlock Text="Manifests" FontSize="11.5" FontWeight="SemiBold" Foreground="#172B2D" />
+                                        <TextBlock Text="4 VALID" FontSize="10.5" FontWeight="Bold" Foreground="#D95D22" FontFamily="Consolas, monospace" HorizontalAlignment="Right" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Bottom Rail Dock -->
+                        <StackPanel Grid.Row="3">
+                            <Border Background="#FFF8E6" BorderBrush="#DFCA96" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,3">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Ellipse Width="6" Height="6" Fill="#359FA0" Margin="0,0,5,0" />
+                                            <TextBlock Text="IPC DAEMON" FontSize="9.5" FontWeight="Bold" Foreground="#287C7D" FontFamily="Consolas, monospace" />
+                                        </StackPanel>
+                                        <TextBlock Text="v3.4.12" FontSize="9.5" Foreground="#6B7E7C" FontFamily="Consolas, monospace" HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <TextBlock Text="127.0.0.1:8099" FontSize="11.5" FontWeight="Bold" Foreground="#172B2D" FontFamily="Consolas, monospace" Margin="0,0,0,3" />
+                                    <Grid>
+                                        <TextBlock Text="Lat &lt;1ms" FontSize="10" Foreground="#6B7E7C" FontFamily="Consolas, monospace" />
+                                        <TextBlock Name="TxtThroughput" Text="0.00 kB/s" FontSize="10" FontWeight="Bold" Foreground="#287C7D" FontFamily="Consolas, monospace" HorizontalAlignment="Right" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Grid Margin="0,0,0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button Name="BtnRefreshAll" Grid.Column="0" Style="{StaticResource WarmBtn}" Content="Refresh" Click="BtnRefresh_Click" />
+                                <Button Name="BtnOpenConfigs" Grid.Column="2" Style="{StaticResource WarmBtn}" Content="Configs" Click="BtnOpenConfigs_Click" />
+                            </Grid>
+
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Button Style="{StaticResource WarmLinkBtn}" Content="Bridge Check" Click="MenuBridge_Click" />
+                                <TextBlock Text="·" Foreground="#6B7E7C" VerticalAlignment="Center" Margin="2,0" FontSize="10" />
+                                <Button Style="{StaticResource WarmLinkBtn}" Content="Runtimes" Click="MenuRuntimes_Click" />
+                                <TextBlock Text="·" Foreground="#6B7E7C" VerticalAlignment="Center" Margin="2,0" FontSize="10" />
+                                <Button Style="{StaticResource WarmLinkBtn}" Content="About" Click="MenuHelp_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- MAIN WORKSPACE AREA -->
+                <Grid Grid.Column="1" Background="#FFF0C5" Margin="14,10,14,8">
+
+                    <!-- ==================================================== -->
+                    <!-- VIEW 1: LIVE BRIDGE & APPS (COMPACT 8-ROW MATRIX)    -->
+                    <!-- ==================================================== -->
+                    <Grid Name="ViewBridge" Visibility="Visible">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" /> <!-- Compact Header Bar -->
+                            <RowDefinition Height="Auto" /> <!-- Single-Row Gemini Web MCP Strip -->
+                            <RowDefinition Height="Auto" /> <!-- 8-App Dense Matrix Table -->
+                            <RowDefinition Height="*" />    <!-- Slim Live Telemetry Console -->
+                            <RowDefinition Height="Auto" /> <!-- Micro Status Footer -->
+                        </Grid.RowDefinitions>
+
+                        <!-- Row 0: Compact Header Bar -->
+                        <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Live Bridge &amp; Apps" FontSize="17" FontWeight="Bold" Foreground="#172B2D" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <Border Background="#8AD6D1" CornerRadius="4" Padding="8,2" VerticalAlignment="Center">
+                                    <TextBlock Name="TxtLiveSummaryBadge" Text="0 LIVE · 8 STANDBY" FontSize="10.5" FontWeight="Bold" Foreground="#172B2D" FontFamily="Consolas, monospace" />
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Border Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="5" Padding="2" Margin="0,0,8,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Style="{StaticResource WarmTealBtn}" Padding="9,3" FontSize="11" Content="All Live" Click="BtnAllLive_Click" Margin="0,0,2,0" />
+                                        <Button Style="{StaticResource WarmBtn}" BorderThickness="0" Background="Transparent" Padding="8,3" FontSize="11" Content="Headless" Click="BtnAllHeadless_Click" Margin="0,0,2,0" />
+                                        <Button Style="{StaticResource WarmBtn}" BorderThickness="0" Background="Transparent" Padding="8,3" FontSize="11" Content="Standby" Click="BtnAllStandby_Click" />
+                                    </StackPanel>
+                                </Border>
+                                <Button Name="BtnLaunchAll" Style="{StaticResource WarmPrimaryBtn}" Content="Launch All" Padding="11,4" Margin="0,0,6,0" Click="BtnLaunchAll_Click" />
+                                <Button Name="BtnStopAll" Style="{StaticResource WarmInactiveBtn}" Content="Standby (0)" Padding="10,4" Click="BtnStopAll_Click" IsEnabled="False" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Row 1: Single-Row Gemini Web MCP Strip -->
+                        <Border Grid.Row="1" Background="#FFF8E6" BorderBrush="#359FA0" BorderThickness="1.2" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Left: Web MCP Status + Profile + Live/CLI -->
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse Name="DotGeminiWeb" Width="8" Height="8" Fill="#6B7E7C" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Web MCP" FontSize="12" FontWeight="Bold" Foreground="#172B2D" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <Border Name="BadgeGeminiWeb" Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="0,0,6,0" VerticalAlignment="Center">
+                                        <TextBlock Name="TxtBadgeGeminiWeb" Text="Offline :3006" FontSize="10.5" Foreground="#546D6E" FontFamily="Consolas, monospace" FontWeight="Bold" />
+                                    </Border>
+                                    <ComboBox Name="CmbGeminiProfile" Style="{StaticResource WarmComboBox}" Width="126" Margin="0,0,6,0" SelectedIndex="0" SelectionChanged="CmbGeminiProfile_SelectionChanged" ToolTip="Pilih profil app untuk Gemini Web">
+                                        <ComboBoxItem Content="FigCraft Studio" Tag="figcraft" />
+                                        <ComboBoxItem Content="WordCraft" Tag="wordcraft" />
+                                        <ComboBoxItem Content="DeckCraft" Tag="deckcraft" />
+                                        <ComboBoxItem Content="DesignCraft" Tag="designcraft" />
+                                        <ComboBoxItem Content="LightCraft" Tag="lightcraft" />
+                                        <ComboBoxItem Content="PhotoCraft" Tag="photocraft" />
+                                        <ComboBoxItem Content="All Craft Suite" Tag="all" />
+                                    </ComboBox>
+                                    <Border Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="4" Padding="2">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton Name="RbGeminiLive" Style="{StaticResource WarmSegRadio}" GroupName="GeminiMode" Content="Live" Padding="6,1" IsChecked="True" />
+                                            <RadioButton Name="RbGeminiHeadless" Style="{StaticResource WarmSoftSegRadio}" GroupName="GeminiMode" Content="CLI" Padding="6,1" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- Middle: Live Draw Speed + ZoomFit + Preview :3007 -->
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock Text="Draw:" FontSize="11" Foreground="#546D6E" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                    <Border Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="4" Padding="2" Margin="0,0,8,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton Name="RbSpeedInstant" Style="{StaticResource WarmSpeedRadio}" GroupName="LiveDrawSpeed" Content="0ms" Checked="LiveDrawSetting_Changed" />
+                                            <RadioButton Name="RbSpeedFast" Style="{StaticResource WarmSpeedRadio}" GroupName="LiveDrawSpeed" Content="50ms" IsChecked="True" Checked="LiveDrawSetting_Changed" />
+                                            <RadioButton Name="RbSpeedCinematic" Style="{StaticResource WarmSpeedRadio}" GroupName="LiveDrawSpeed" Content="110ms" Checked="LiveDrawSetting_Changed" />
+                                        </StackPanel>
+                                    </Border>
+                                    <CheckBox Name="ChkAutoZoomFit" Style="{StaticResource WarmCheck}" Content="ZoomFit" IsChecked="True" Checked="LiveDrawSetting_Changed" Unchecked="LiveDrawSetting_Changed" />
+                                    <CheckBox Name="ChkAutoPreview" Style="{StaticResource WarmCheck}" Content=":3007" IsChecked="True" Margin="0" Checked="LiveDrawSetting_Changed" Unchecked="LiveDrawSetting_Changed" />
+                                </StackPanel>
+
+                                <!-- Right: Split, Copy URL, Ext, Start/Stop -->
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Name="BtnSplitStudio" Style="{StaticResource WarmBtn}" Content="Split" Padding="8,3" Margin="0,0,4,0" Click="BtnSplitStudio_Click" ToolTip="Susun Chrome (42% kiri) &amp; FigCraft (58% kanan)" />
+                                    <Button Style="{StaticResource WarmBtn}" Content="Copy URL" Padding="8,3" Margin="0,0,4,0" Click="BtnCopyGeminiUrl_Click" ToolTip="Salin http://localhost:3006/sse" />
+                                    <Button Style="{StaticResource WarmBtn}" Content="Ext" Padding="7,3" Margin="0,0,4,0" Click="BtnOpenExtensionDist_Click" ToolTip="Buka folder build Chrome Extension (gemini-extension\dist)" />
+                                    <Button Name="BtnStartGeminiWeb" Style="{StaticResource WarmTealBtn}" Content="▶ Start" Padding="9,3" Margin="0,0,4,0" Click="BtnStartGeminiWeb_Click" ToolTip="Jalankan Web Bridge di port 3006" />
+                                    <Button Name="BtnStopGeminiWeb" Style="{StaticResource WarmInactiveBtn}" Content="Standby" Padding="8,3" Click="BtnStopGeminiWeb_Click" IsEnabled="False" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Row 2: 8-App Dense Matrix Table -->
+                        <Border Grid.Row="2" Background="#FFF8E6" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="6" ClipToBounds="True" Margin="0,0,0,8">
+                            <StackPanel>
+                                <!-- Table Column Header -->
+                                <Border Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="0,0,0,1" Padding="12,5">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="154" />
+                                            <ColumnDefinition Width="68" />
+                                            <ColumnDefinition Width="158" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="178" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="STUDIO APP (8)" FontSize="10" FontWeight="Bold" Foreground="#546D6E" FontFamily="Consolas, monospace" />
+                                        <TextBlock Grid.Column="1" Text="PORT" FontSize="10" FontWeight="Bold" Foreground="#546D6E" FontFamily="Consolas, monospace" />
+                                        <TextBlock Grid.Column="2" Text="MODE" FontSize="10" FontWeight="Bold" Foreground="#546D6E" FontFamily="Consolas, monospace" />
+                                        <TextBlock Grid.Column="3" Text="RUNTIME / CONTEXT" FontSize="10" FontWeight="Bold" Foreground="#546D6E" FontFamily="Consolas, monospace" />
+                                        <TextBlock Grid.Column="4" Text="CONTROLS" FontSize="10" FontWeight="Bold" Foreground="#546D6E" FontFamily="Consolas, monospace" HorizontalAlignment="Right" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- ROW 1: FIGCRAFT -->
+                                <Border x:Name="RowFig" Background="#FFF8E6" BorderBrush="#E8D7AD" BorderThickness="0,0,0,1" Height="42" Padding="12,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="154" />
+                                            <ColumnDefinition Width="68" />
+                                            <ColumnDefinition Width="158" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="178" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border x:Name="BarFig" Width="3" Height="22" CornerRadius="1.5" Background="#CBB279" Margin="0,0,8,0" />
+                                            <TextBlock Text="FigCraft" FontSize="13" FontWeight="Bold" Foreground="#172B2D" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <Border Name="BadgeFig" Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="3" Padding="5,1" VerticalAlignment="Center">
+                                                <TextBlock Name="TxtBadgeFig" Text="OFF" FontSize="9.5" FontWeight="Bold" Foreground="#637877" FontFamily="Consolas, monospace" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBox Grid.Column="1" Name="TxtPortFig" Text="7980" Width="54" BorderThickness="0" Background="Transparent" Padding="0" HorizontalAlignment="Left" VerticalAlignment="Center" Foreground="#287C7D" FontFamily="Consolas, monospace" FontWeight="Bold" FontSize="12" />
+                                        <Border Grid.Column="2" Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="4" Padding="2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton Name="RbFigLive" Style="{StaticResource WarmSegRadio}" Content="Live" Padding="6,1" IsChecked="True" />
+                                                <RadioButton Name="RbFigHeadless" Style="{StaticResource WarmSoftSegRadio}" Content="CLI" Padding="6,1" />
+                                                <RadioButton Name="RbFigStandby" Style="{StaticResource WarmSoftSegRadio}" Content="Off" Padding="6,1" />
+                                            </StackPanel>
+                                        </Border>
+                                        <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="0,0,8,0">
+                                            <TextBlock Name="TxtFigStats" Text="Standby (Offline)" FontSize="11" FontWeight="SemiBold" Foreground="#172B2D" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Name="TxtFigDoc" Text="Belum ada dokumen terhubung" FontSize="10.5" Foreground="#546D6E" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Name="BtnLaunchFig" Style="{StaticResource WarmPrimaryBtn}" Content="Launch" Padding="8,3" Margin="0,0,4,0" Click="BtnLaunchFig_Click" />
+                                            <Button Style="{StaticResource WarmBtn}" Content="Sync" Padding="7,3" Margin="0,0,4,0" Click="BtnSyncFig_Click" />
+                                            <Button Name="BtnStopFig" Style="{StaticResource WarmInactiveBtn}" Content="Ping" Padding="7,3" Click="BtnStopFig_Click" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- ROW 2: GRIDCRAFT -->
+                                <Border x:Name="RowGrid" Background="#FDF3D6" BorderBrush="#E8D7AD" BorderThickness="0,0,0,1" Height="42" Padding="12,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="154" />
+                                            <ColumnDefinition Width="68" />
+                                            <ColumnDefinition Width="158" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="178" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border x:Name="BarGrid" Width="3" Height="22" CornerRadius="1.5" Background="#CBB279" Margin="0,0,8,0" />
+                                            <TextBlock Text="GridCraft" FontSize="13" FontWeight="Bold" Foreground="#172B2D" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <Border Name="BadgeGrid" Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="3" Padding="5,1" VerticalAlignment="Center">
+                                                <TextBlock Name="TxtBadgeGrid" Text="OFF" FontSize="9.5" FontWeight="Bold" Foreground="#637877" FontFamily="Consolas, monospace" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBox Grid.Column="1" Name="TxtPortGrid" Text="7979" Width="54" BorderThickness="0" Background="Transparent" Padding="0" HorizontalAlignment="Left" VerticalAlignment="Center" Foreground="#287C7D" FontFamily="Consolas, monospace" FontWeight="Bold" FontSize="12" />
+                                        <Border Grid.Column="2" Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="4" Padding="2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton Name="RbGridLive" Style="{StaticResource WarmSegRadio}" Content="Live" Padding="6,1" IsChecked="True" />
+                                                <RadioButton Name="RbGridHeadless" Style="{StaticResource WarmSoftSegRadio}" Content="CLI" Padding="6,1" />
+                                                <RadioButton Name="RbGridStandby" Style="{StaticResource WarmSoftSegRadio}" Content="Off" Padding="6,1" />
+                                            </StackPanel>
+                                        </Border>
+                                        <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="0,0,8,0">
+                                            <TextBlock Name="TxtGridStats" Text="Standby (Offline)" FontSize="11" FontWeight="SemiBold" Foreground="#172B2D" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Name="TxtGridDoc" Text="No workbook attached" FontSize="10.5" Foreground="#546D6E" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Name="BtnLaunchGrid" Style="{StaticResource WarmPrimaryBtn}" Content="Launch" Padding="8,3" Margin="0,0,4,0" Click="BtnLaunchGrid_Click" />
+                                            <Button Style="{StaticResource WarmBtn}" Content="Sync" Padding="7,3" Margin="0,0,4,0" Click="BtnSyncGrid_Click" />
+                                            <Button Name="BtnStopGrid" Style="{StaticResource WarmInactiveBtn}" Content="Off" Padding="7,3" Click="BtnStopGrid_Click" IsEnabled="False" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- ROW 3: LIGHTCRAFT -->
+                                <Border x:Name="RowLight" Background="#FFF8E6" BorderBrush="#E8D7AD" BorderThickness="0,0,0,1" Height="42" Padding="12,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="154" />
+                                            <ColumnDefinition Width="68" />
+                                            <ColumnDefinition Width="158" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="178" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border x:Name="BarLight" Width="3" Height="22" CornerRadius="1.5" Background="#CBB279" Margin="0,0,8,0" />
+                                            <TextBlock Text="LightCraft" FontSize="13" FontWeight="Bold" Foreground="#172B2D" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <Border Name="BadgeLight" Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="3" Padding="5,1" VerticalAlignment="Center">
+                                                <TextBlock Name="TxtBadgeLight" Text="OFF" FontSize="9.5" FontWeight="Bold" Foreground="#637877" FontFamily="Consolas, monospace" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBox Grid.Column="1" Name="TxtPortLight" Text="7981" Width="54" BorderThickness="0" Background="Transparent" Padding="0" HorizontalAlignment="Left" VerticalAlignment="Center" Foreground="#287C7D" FontFamily="Consolas, monospace" FontWeight="Bold" FontSize="12" />
+                                        <Border Grid.Column="2" Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="4" Padding="2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton Name="RbLightLive" Style="{StaticResource WarmSegRadio}" Content="Live" Padding="6,1" IsChecked="True" />
+                                                <RadioButton Name="RbLightHeadless" Style="{StaticResource WarmSoftSegRadio}" Content="CLI" Padding="6,1" />
+                                                <RadioButton Name="RbLightStandby" Style="{StaticResource WarmSoftSegRadio}" Content="Off" Padding="6,1" />
+                                            </StackPanel>
+                                        </Border>
+                                        <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="0,0,8,0">
+                                            <TextBlock Name="TxtLightStats" Text="Standby (Offline)" FontSize="11" FontWeight="SemiBold" Foreground="#172B2D" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Name="TxtLightDoc" Text="No photo catalog attached" FontSize="10.5" Foreground="#546D6E" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Name="BtnLaunchLight" Style="{StaticResource WarmPrimaryBtn}" Content="Launch" Padding="8,3" Margin="0,0,4,0" Click="BtnLaunchLight_Click" />
+                                            <Button Style="{StaticResource WarmBtn}" Content="Sync" Padding="7,3" Margin="0,0,4,0" Click="BtnSyncLight_Click" />
+                                            <Button Name="BtnStopLight" Style="{StaticResource WarmInactiveBtn}" Content="Off" Padding="7,3" Click="BtnStopLight_Click" IsEnabled="False" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- ROW 4: DESIGNCRAFT -->
+                                <Border x:Name="RowDesign" Background="#FDF3D6" BorderBrush="#E8D7AD" BorderThickness="0,0,0,1" Height="42" Padding="12,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="154" />
+                                            <ColumnDefinition Width="68" />
+                                            <ColumnDefinition Width="158" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="178" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border x:Name="BarDesign" Width="3" Height="22" CornerRadius="1.5" Background="#CBB279" Margin="0,0,8,0" />
+                                            <TextBlock Text="DesignCraft" FontSize="13" FontWeight="Bold" Foreground="#172B2D" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <Border Name="BadgeDesign" Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="3" Padding="5,1" VerticalAlignment="Center">
+                                                <TextBlock Name="TxtBadgeDesign" Text="OFF" FontSize="9.5" FontWeight="Bold" Foreground="#637877" FontFamily="Consolas, monospace" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBox Grid.Column="1" Name="TxtPortDesign" Text="7978" Width="54" BorderThickness="0" Background="Transparent" Padding="0" HorizontalAlignment="Left" VerticalAlignment="Center" Foreground="#287C7D" FontFamily="Consolas, monospace" FontWeight="Bold" FontSize="12" />
+                                        <Border Grid.Column="2" Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="4" Padding="2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton Name="RbDesignLive" Style="{StaticResource WarmSegRadio}" Content="Live" Padding="6,1" IsChecked="True" />
+                                                <RadioButton Name="RbDesignHeadless" Style="{StaticResource WarmSoftSegRadio}" Content="CLI" Padding="6,1" />
+                                                <RadioButton Name="RbDesignStandby" Style="{StaticResource WarmSoftSegRadio}" Content="Off" Padding="6,1" />
+                                            </StackPanel>
+                                        </Border>
+                                        <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="0,0,8,0">
+                                            <TextBlock Name="TxtDesignStats" Text="Standby (Offline)" FontSize="11" FontWeight="SemiBold" Foreground="#172B2D" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Name="TxtDesignDoc" Text="No editorial layout attached" FontSize="10.5" Foreground="#546D6E" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Name="BtnLaunchDesign" Style="{StaticResource WarmPrimaryBtn}" Content="Launch" Padding="8,3" Margin="0,0,4,0" Click="BtnLaunchDesign_Click" />
+                                            <Button Style="{StaticResource WarmBtn}" Content="Sync" Padding="7,3" Margin="0,0,4,0" Click="BtnSyncDesign_Click" />
+                                            <Button Name="BtnStopDesign" Style="{StaticResource WarmInactiveBtn}" Content="Off" Padding="7,3" Click="BtnStopDesign_Click" IsEnabled="False" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- ROW 5: DECKCRAFT -->
+                                <Border x:Name="RowDeck" Background="#FFF8E6" BorderBrush="#E8D7AD" BorderThickness="0,0,0,1" Height="42" Padding="12,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="154" />
+                                            <ColumnDefinition Width="68" />
+                                            <ColumnDefinition Width="158" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="178" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border x:Name="BarDeck" Width="3" Height="22" CornerRadius="1.5" Background="#CBB279" Margin="0,0,8,0" />
+                                            <TextBlock Text="DeckCraft" FontSize="13" FontWeight="Bold" Foreground="#172B2D" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <Border Name="BadgeDeck" Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="3" Padding="5,1" VerticalAlignment="Center">
+                                                <TextBlock Name="TxtBadgeDeck" Text="OFF" FontSize="9.5" FontWeight="Bold" Foreground="#637877" FontFamily="Consolas, monospace" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBox Grid.Column="1" Name="TxtPortDeck" Text="7977" Width="54" BorderThickness="0" Background="Transparent" Padding="0" HorizontalAlignment="Left" VerticalAlignment="Center" Foreground="#287C7D" FontFamily="Consolas, monospace" FontWeight="Bold" FontSize="12" />
+                                        <Border Grid.Column="2" Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="4" Padding="2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton Name="RbDeckLive" Style="{StaticResource WarmSegRadio}" Content="Live" Padding="6,1" IsChecked="True" />
+                                                <RadioButton Name="RbDeckHeadless" Style="{StaticResource WarmSoftSegRadio}" Content="CLI" Padding="6,1" />
+                                                <RadioButton Name="RbDeckStandby" Style="{StaticResource WarmSoftSegRadio}" Content="Off" Padding="6,1" />
+                                            </StackPanel>
+                                        </Border>
+                                        <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="0,0,8,0">
+                                            <TextBlock Name="TxtDeckStats" Text="Standby (Offline)" FontSize="11" FontWeight="SemiBold" Foreground="#172B2D" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Name="TxtDeckDoc" Text="No presentation attached" FontSize="10.5" Foreground="#546D6E" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Name="BtnLaunchDeck" Style="{StaticResource WarmPrimaryBtn}" Content="Launch" Padding="8,3" Margin="0,0,4,0" Click="BtnLaunchDeck_Click" />
+                                            <Button Style="{StaticResource WarmBtn}" Content="Sync" Padding="7,3" Margin="0,0,4,0" Click="BtnSyncDeck_Click" />
+                                            <Button Name="BtnStopDeck" Style="{StaticResource WarmInactiveBtn}" Content="Off" Padding="7,3" Click="BtnStopDeck_Click" IsEnabled="False" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- ROW 6: WORDCRAFT -->
+                                <Border x:Name="RowWord" Background="#FDF3D6" BorderBrush="#E8D7AD" BorderThickness="0,0,0,1" Height="42" Padding="12,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="154" />
+                                            <ColumnDefinition Width="68" />
+                                            <ColumnDefinition Width="158" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="178" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border x:Name="BarWord" Width="3" Height="22" CornerRadius="1.5" Background="#CBB279" Margin="0,0,8,0" />
+                                            <TextBlock Text="WordCraft" FontSize="13" FontWeight="Bold" Foreground="#172B2D" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <Border Name="BadgeWord" Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="3" Padding="5,1" VerticalAlignment="Center">
+                                                <TextBlock Name="TxtBadgeWord" Text="OFF" FontSize="9.5" FontWeight="Bold" Foreground="#637877" FontFamily="Consolas, monospace" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBox Grid.Column="1" Name="TxtPortWord" Text="7976" Width="54" BorderThickness="0" Background="Transparent" Padding="0" HorizontalAlignment="Left" VerticalAlignment="Center" Foreground="#287C7D" FontFamily="Consolas, monospace" FontWeight="Bold" FontSize="12" />
+                                        <Border Grid.Column="2" Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="4" Padding="2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton Name="RbWordLive" Style="{StaticResource WarmSegRadio}" Content="Live" Padding="6,1" IsChecked="True" />
+                                                <RadioButton Name="RbWordHeadless" Style="{StaticResource WarmSoftSegRadio}" Content="CLI" Padding="6,1" />
+                                                <RadioButton Name="RbWordStandby" Style="{StaticResource WarmSoftSegRadio}" Content="Off" Padding="6,1" />
+                                            </StackPanel>
+                                        </Border>
+                                        <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="0,0,8,0">
+                                            <TextBlock Name="TxtWordStats" Text="Standby (Offline)" FontSize="11" FontWeight="SemiBold" Foreground="#172B2D" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Name="TxtWordDoc" Text="No document attached" FontSize="10.5" Foreground="#546D6E" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Name="BtnLaunchWord" Style="{StaticResource WarmPrimaryBtn}" Content="Launch" Padding="8,3" Margin="0,0,4,0" Click="BtnLaunchWord_Click" />
+                                            <Button Style="{StaticResource WarmBtn}" Content="Sync" Padding="7,3" Margin="0,0,4,0" Click="BtnSyncWord_Click" />
+                                            <Button Name="BtnStopWord" Style="{StaticResource WarmInactiveBtn}" Content="Off" Padding="7,3" Click="BtnStopWord_Click" IsEnabled="False" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- ROW 7: PHOTOCRAFT -->
+                                <Border x:Name="RowPhoto" Background="#FFF8E6" BorderBrush="#E8D7AD" BorderThickness="0,0,0,1" Height="42" Padding="12,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="154" />
+                                            <ColumnDefinition Width="68" />
+                                            <ColumnDefinition Width="158" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="178" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border x:Name="BarPhoto" Width="3" Height="22" CornerRadius="1.5" Background="#CBB279" Margin="0,0,8,0" />
+                                            <TextBlock Text="PhotoCraft" FontSize="13" FontWeight="Bold" Foreground="#172B2D" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <Border Name="BadgePhoto" Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="3" Padding="5,1" VerticalAlignment="Center">
+                                                <TextBlock Name="TxtBadgePhoto" Text="OFF" FontSize="9.5" FontWeight="Bold" Foreground="#637877" FontFamily="Consolas, monospace" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBox Grid.Column="1" Name="TxtPortPhoto" Text="7982" Width="54" BorderThickness="0" Background="Transparent" Padding="0" HorizontalAlignment="Left" VerticalAlignment="Center" Foreground="#287C7D" FontFamily="Consolas, monospace" FontWeight="Bold" FontSize="12" />
+                                        <Border Grid.Column="2" Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="4" Padding="2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton Name="RbPhotoLive" Style="{StaticResource WarmSegRadio}" Content="Live" Padding="6,1" IsChecked="True" />
+                                                <RadioButton Name="RbPhotoHeadless" Style="{StaticResource WarmSoftSegRadio}" Content="CLI" Padding="6,1" />
+                                                <RadioButton Name="RbPhotoStandby" Style="{StaticResource WarmSoftSegRadio}" Content="Off" Padding="6,1" />
+                                            </StackPanel>
+                                        </Border>
+                                        <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="0,0,8,0">
+                                            <TextBlock Name="TxtPhotoStats" Text="Standby (Offline)" FontSize="11" FontWeight="SemiBold" Foreground="#172B2D" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Name="TxtPhotoDoc" Text="No raster document attached" FontSize="10.5" Foreground="#546D6E" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Name="BtnLaunchPhoto" Style="{StaticResource WarmPrimaryBtn}" Content="Launch" Padding="8,3" Margin="0,0,4,0" Click="BtnLaunchPhoto_Click" />
+                                            <Button Style="{StaticResource WarmBtn}" Content="Sync" Padding="7,3" Margin="0,0,4,0" Click="BtnSyncPhoto_Click" />
+                                            <Button Name="BtnStopPhoto" Style="{StaticResource WarmInactiveBtn}" Content="Off" Padding="7,3" Click="BtnStopPhoto_Click" IsEnabled="False" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- ROW 8: CRAFT ANYTHING (STDIO) -->
+                                <Border x:Name="RowCraft" Background="#F7EBD0" Height="42" Padding="12,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="154" />
+                                            <ColumnDefinition Width="68" />
+                                            <ColumnDefinition Width="158" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="178" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border x:Name="BarCraft" Width="3" Height="22" CornerRadius="1.5" Background="#FF8C52" Margin="0,0,8,0" />
+                                            <TextBlock Text="Craft Anything" FontSize="13" FontWeight="Bold" Foreground="#172B2D" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                            <Border Name="BadgeCraft" Background="#8AD6D1" BorderBrush="#359FA0" BorderThickness="1" CornerRadius="3" Padding="4,1" VerticalAlignment="Center">
+                                                <TextBlock Name="TxtBadgeCraft" Text="STDIO" FontSize="9" FontWeight="Bold" Foreground="#172B2D" FontFamily="Consolas, monospace" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="Stdio" VerticalAlignment="Center" Foreground="#287C7D" FontFamily="Consolas, monospace" FontWeight="Bold" FontSize="11.5" />
+                                        <Border Grid.Column="2" Background="#F3DFAD" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="4" Padding="2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton Name="RbCraftStdio" Style="{StaticResource WarmSegRadio}" Content="Stdio MCP" Padding="6,1" IsChecked="True" />
+                                                <RadioButton Name="RbCraftStandby" Style="{StaticResource WarmSoftSegRadio}" Content="Off" Padding="6,1" />
+                                            </StackPanel>
+                                        </Border>
+                                        <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="0,0,8,0">
+                                            <TextBlock Name="TxtCraftStats" Text="Stdio Engine Ready" FontSize="11" FontWeight="SemiBold" Foreground="#172B2D" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Name="TxtCraftDoc" Text="Registered in Antigravity, Claude Code, Codex, Desktop" FontSize="10.5" Foreground="#546D6E" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Name="BtnLaunchCraft" Style="{StaticResource WarmPrimaryBtn}" Content="Open" Padding="8,3" Margin="0,0,4,0" Click="BtnLaunchCraft_Click" />
+                                            <Button Style="{StaticResource WarmBtn}" Content="Sync" Padding="7,3" Margin="0,0,4,0" Click="BtnSyncCraft_Click" />
+                                            <Button Name="BtnStopCraft" Style="{StaticResource WarmBtn}" BorderBrush="#359FA0" Content="Doctor" Padding="6,3" Click="BtnDoctorCraft_Click" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Row 3: Slim Live Telemetry Console (#172B2D) -->
+                        <Border Grid.Row="3" Background="#172B2D" BorderBrush="#2C4C4F" BorderThickness="1" CornerRadius="6" ClipToBounds="True" MinHeight="110">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="26" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <Border Grid.Row="0" Background="#1F373A" BorderBrush="#2C4C4F" BorderThickness="0,0,0,1" Padding="10,0">
+                                    <Grid>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Ellipse Width="6" Height="6" Fill="#8AD6D1" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="IPC TELEMETRY STREAM" FontSize="10.5" FontWeight="Bold" Foreground="#8AD6D1" FontFamily="Consolas, monospace" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <TextBlock Text="Buffer: 200 lines" FontSize="10" Foreground="#7D9B9C" FontFamily="Consolas, monospace" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                            <Button Style="{StaticResource ConsoleBtn}" Content="Clear" Click="BtnClearStream_Click" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <TextBox Grid.Row="1" Name="TxtTelemetryStream" Background="#172B2D" BorderThickness="0" Padding="10,7"
+                                         Foreground="#D2E5E6" FontFamily="Consolas, monospace" FontSize="11.5"
+                                         IsReadOnly="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                         Text="[IPC] Ready — FigCraft (7980), GridCraft (7979), LightCraft (7981), DesignCraft (7978), DeckCraft (7977), WordCraft (7976), PhotoCraft (7982), Craft Anything." />
+                            </Grid>
+                        </Border>
+
+                        <!-- Row 4: Micro Status Footer -->
+                        <Grid Grid.Row="4" Margin="0,6,0,0">
+                            <TextBlock Name="TxtStatusLog" Text="[Siap] ArtCraft AI Hub v2.8 — Warm Compact Studio aktif." FontSize="10.5" Foreground="#546D6E" FontFamily="Consolas, monospace" TextTrimming="CharacterEllipsis" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <TextBlock Text="Heartbeat 2s · Ports 7976–7982 · Stdio: craft-anything, artcraft" FontSize="10.5" Foreground="#287C7D" FontFamily="Consolas, monospace" Margin="0,0,6,0" />
+                                <Ellipse Width="6" Height="6" Fill="#359FA0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+
+                    <!-- ==================================================== -->
+                    <!-- VIEW 2: AGENT SKILLS MATRIX (WARM 2-COLUMN CARDS)    -->
+                    <!-- ==================================================== -->
+                    <Grid Name="ViewSkills" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Top Search + Count + Sync -->
+                        <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Grid Grid.Column="0">
+                                <TextBox Name="TxtSkillSearch" TextChanged="TxtSkillSearch_TextChanged" Padding="10,6" FontSize="12" />
+                                <TextBlock IsHitTestVisible="False" Text="Filter skills by name, trigger, or app (e.g. 'figcraft', 'antislop', 'grid')..."
+                                           VerticalAlignment="Center" Margin="12,0,48,0" Foreground="#6B7E7C" FontSize="11.5">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=TxtSkillSearch}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock IsHitTestVisible="False" Text="Ctrl+K" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#6B7E7C" FontSize="10.5" FontFamily="Consolas, monospace" />
+                            </Grid>
+
+                            <Border Grid.Column="1" Background="#8AD6D1" CornerRadius="5" Padding="10,5" Margin="8,0,6,0" VerticalAlignment="Center">
+                                <TextBlock Name="TxtSkillCount" Text="22 / 22 Active" FontSize="11.5" Foreground="#172B2D" FontFamily="Consolas, monospace" FontWeight="Bold" />
+                            </Border>
+
+                            <Button Grid.Column="2" Style="{StaticResource WarmPrimaryBtn}" Content="Sync to AI Runtimes" Padding="11,5" Click="BtnSyncAllSkills_Click" />
+                        </Grid>
+
+                        <!-- Filter Chips Row -->
+                        <WrapPanel Grid.Row="1" Margin="0,0,0,10">
+                            <RadioButton Style="{StaticResource WarmFilterChip}" Content="All (22)" IsChecked="True" Checked="FilterChip_Checked" Tag="ALL" />
+                            <RadioButton Style="{StaticResource WarmFilterChip}" Content="FigCraft" Checked="FilterChip_Checked" Tag="FIGCRAFT" />
+                            <RadioButton Style="{StaticResource WarmFilterChip}" Content="GridCraft" Checked="FilterChip_Checked" Tag="GRIDCRAFT" />
+                            <RadioButton Style="{StaticResource WarmFilterChip}" Content="LightCraft" Checked="FilterChip_Checked" Tag="LIGHTCRAFT" />
+                            <RadioButton Style="{StaticResource WarmFilterChip}" Content="DesignCraft" Checked="FilterChip_Checked" Tag="DESIGNCRAFT" />
+                            <RadioButton Style="{StaticResource WarmFilterChip}" Content="DeckCraft" Checked="FilterChip_Checked" Tag="DECKCRAFT" />
+                            <RadioButton Style="{StaticResource WarmFilterChip}" Content="WordCraft" Checked="FilterChip_Checked" Tag="WORDCRAFT" />
+                            <RadioButton Style="{StaticResource WarmFilterChip}" Content="PhotoCraft" Checked="FilterChip_Checked" Tag="PHOTOCRAFT" />
+                            <RadioButton Style="{StaticResource WarmFilterChip}" Content="Craft Anything" Checked="FilterChip_Checked" Tag="CRAFT" />
+                            <RadioButton Style="{StaticResource WarmFilterChip}" Content="Anti-Slop" Checked="FilterChip_Checked" Tag="ANTISLOP" />
+                        </WrapPanel>
+
+                        <!-- 2-Column Skills Grid -->
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl Name="SkillsItemsControl">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="2" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#FFF8E6" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="6" Padding="14,11" Margin="0,0,8,8">
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="*" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+
+                                                <Grid Grid.Row="0" Margin="0,0,0,6">
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="Bold" Foreground="#172B2D" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                                        <Border Background="{Binding AppBadgeBackground}" BorderBrush="{Binding AppBadgeBorder}" BorderThickness="1" CornerRadius="3" Padding="6,1" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding AppTarget}" FontSize="10" FontWeight="Bold" Foreground="{Binding AppBadgeForeground}" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Category}" FontSize="9.5" FontWeight="Bold" Foreground="#287C7D" FontFamily="Consolas, monospace" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                </Grid>
+
+                                                <TextBlock Grid.Row="1" Text="{Binding Description}" FontSize="11.5" Foreground="#3D5557" TextWrapping="Wrap" LineHeight="17" Margin="0,0,0,10" />
+
+                                                <Grid Grid.Row="2">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{Binding TriggerCommand}" FontSize="10.5" Foreground="#6B7E7C" FontFamily="Consolas, monospace" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                                                    <Button Grid.Column="1" Style="{StaticResource WarmBtn}" Padding="10,4" FontSize="11" Content="Copy Trigger" Click="BtnCopySkillPrompt_Click" Tag="{Binding PromptTemplate}" />
+                                                </Grid>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <!-- Footer -->
+                        <Grid Grid.Row="3" Margin="0,6,0,0">
+                            <TextBlock Text="Native Skills Matrix · Strict Trigger Schema v2.8" FontSize="10.5" Foreground="#546D6E" FontFamily="Consolas, monospace" />
+                            <TextBlock Text="Synced with Antigravity, Claude Code, Codex, Desktop ●" FontSize="10.5" Foreground="#287C7D" FontFamily="Consolas, monospace" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Grid>
+
+                    <!-- ==================================================== -->
+                    <!-- VIEW 3: LIVE MCP CONSOLE (WARM DECK + DARK INSPECTOR)-->
+                    <!-- ==================================================== -->
+                    <Grid Name="ViewTerminal" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Live MCP Console" FontSize="17" FontWeight="Bold" Foreground="#172B2D" Margin="0,0,10,0" />
+                                <Border Background="#8AD6D1" CornerRadius="4" Padding="8,2" VerticalAlignment="Center">
+                                    <TextBlock Text="DIRECT RPC CHANNEL" FontSize="10" FontWeight="Bold" Foreground="#172B2D" FontFamily="Consolas, monospace" />
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <TextBlock Text="Direct JSON-RPC 2.0" FontSize="11" Foreground="#546D6E" FontFamily="Consolas, monospace" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <Button Style="{StaticResource WarmBtn}" Content="Export Trace" Padding="10,4" Click="BtnExportSpec_Click" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="380" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- LEFT: Execution Deck -->
+                            <Border Grid.Column="0" Background="#FFF8E6" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,10,0">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                                        <TextBlock Text="EXECUTION DECK" FontSize="11.5" FontWeight="Bold" Foreground="#172B2D" FontFamily="Consolas, monospace" />
+                                        <TextBlock Text="JSON-RPC 2.0" FontSize="10.5" FontWeight="Bold" Foreground="#287C7D" FontFamily="Consolas, monospace" HorizontalAlignment="Right" />
+                                    </Grid>
+
+                                    <StackPanel Grid.Row="1" Margin="0,0,0,10">
+                                        <TextBlock Text="Target App &amp; Port" FontSize="11" Foreground="#546D6E" Margin="0,0,0,3" />
+                                        <ComboBox Name="CmbTargetApp" Style="{StaticResource WarmComboBox}" SelectedIndex="0" Height="30" Margin="0,0,0,8" SelectionChanged="CmbTargetApp_SelectionChanged">
+                                            <ComboBoxItem Content="FigCraft (Port 7980)" Tag="figcraft" />
+                                            <ComboBoxItem Content="GridCraft (Port 7979)" Tag="gridcraft" />
+                                            <ComboBoxItem Content="LightCraft (Port 7981)" Tag="lightcraft" />
+                                            <ComboBoxItem Content="DesignCraft (Port 7978)" Tag="designcraft" />
+                                            <ComboBoxItem Content="DeckCraft (Port 7977)" Tag="deckcraft" />
+                                            <ComboBoxItem Content="WordCraft (Port 7976)" Tag="wordcraft" />
+                                            <ComboBoxItem Content="PhotoCraft (Port 7982)" Tag="photocraft" />
+                                            <ComboBoxItem Content="Craft Anything (Engine)" Tag="craft-anything" />
+                                            <ComboBoxItem Content="ArtCraft Omni Studio (61 Tools)" Tag="artcraft" />
+                                        </ComboBox>
+
+                                        <TextBlock Text="Command Preset" FontSize="11" Foreground="#546D6E" Margin="0,0,0,3" />
+                                        <ComboBox Name="CmbPresetCommand" Style="{StaticResource WarmComboBox}" SelectedIndex="0" Height="30" SelectionChanged="CmbPresetCommand_SelectionChanged" />
+                                    </StackPanel>
+
+                                    <Grid Grid.Row="2" Margin="0,0,0,10">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="*" />
+                                        </Grid.RowDefinitions>
+                                        <Grid Grid.Row="0" Margin="0,0,0,5">
+                                            <TextBlock Text="JSON-RPC Payload" FontSize="11" Foreground="#546D6E" VerticalAlignment="Center" />
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                <Button Style="{StaticResource WarmBtn}" Content="Format" Padding="7,2" FontSize="10.5" Margin="0,0,4,0" Click="BtnFormatJson_Click" />
+                                                <Button Style="{StaticResource WarmBtn}" Content="Reset" Padding="7,2" FontSize="10.5" Click="BtnResetJson_Click" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Border Grid.Row="1" Background="#172B2D" BorderBrush="#2C4C4F" BorderThickness="1" CornerRadius="5" Padding="8">
+                                            <TextBox Name="TxtMcpPayload" AcceptsReturn="True" TextWrapping="Wrap" BorderThickness="0" Background="Transparent"
+                                                     Foreground="#D2E5E6" CaretBrush="#8AD6D1" FontFamily="Consolas, monospace" FontSize="11.5"
+                                                     VerticalScrollBarVisibility="Auto"
+                                                     Text="{}{ &quot;name&quot;: &quot;inspect_document&quot;, &quot;arguments&quot;: {} }" />
+                                        </Border>
+                                    </Grid>
+
+                                    <Grid Grid.Row="3">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="96" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button Name="BtnRunMcp" Style="{StaticResource WarmPrimaryBtn}" Height="34" Margin="0,0,6,0" Content="▶ Execute (Ctrl+Enter)" Click="BtnRunMcp_Click" />
+                                        <Button Grid.Column="1" Style="{StaticResource WarmTealBtn}" Height="34" Content="Enqueue" Click="BtnEnqueue_Click" />
+                                    </Grid>
+                                </Grid>
+                            </Border>
+
+                            <!-- RIGHT: Dark Output Inspector -->
+                            <Border Grid.Column="1" Background="#172B2D" BorderBrush="#2C4C4F" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="32" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+
+                                    <Border Grid.Row="0" Background="#1F373A" BorderBrush="#2C4C4F" BorderThickness="0,0,0,1" Padding="12,0">
+                                        <Grid>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="RPC RESPONSE &amp; EVENT BUS" FontSize="11" FontWeight="Bold" Foreground="#D2E5E6" FontFamily="Consolas, monospace" Margin="0,0,8,0" />
+                                                <Border Background="#287C7D" CornerRadius="3" Padding="6,1">
+                                                    <TextBlock Text="READY" FontSize="9.5" FontWeight="Bold" Foreground="#FFFDF5" FontFamily="Consolas, monospace" />
+                                                </Border>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <Button Style="{StaticResource ConsoleBtn}" Content="Copy JSON" Margin="0,0,5,0" Click="BtnCopyRpcOutput_Click" />
+                                                <Button Style="{StaticResource ConsoleBtn}" Content="Clear" Click="BtnClearTerminal_Click" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <TextBox Grid.Row="1" Name="TxtTerminalOutput" Background="#172B2D" BorderThickness="0" Padding="12"
+                                             Foreground="#8AD6D1" CaretBrush="#8AD6D1" FontFamily="Consolas, monospace" FontSize="12"
+                                             IsReadOnly="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                             Text="Siap menjalankan perintah uji coba MCP langsung ke port aktif..." />
+                                </Grid>
+                            </Border>
+                        </Grid>
+
+                        <Grid Grid.Row="2" Margin="0,6,0,0">
+                            <TextBlock Text="Socket: 127.0.0.1:7976–7982 · Encoding: UTF-8 · JSON-RPC 2.0" FontSize="10.5" Foreground="#546D6E" FontFamily="Consolas, monospace" />
+                            <TextBlock Text="Heartbeat 2s · SSE Stream Ready ●" FontSize="10.5" Foreground="#287C7D" FontFamily="Consolas, monospace" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Grid>
+
+                    <!-- ==================================================== -->
+                    <!-- VIEW 4: STATUS SYNC & AI CONFIG                      -->
+                    <!-- ==================================================== -->
+                    <Grid Name="ViewConfigs" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Unified Summary Metric Strip -->
+                        <Border Grid.Row="0" Background="#FFF8E6" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="6" Padding="14,10" Margin="0,0,0,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="CONFIGS DETECTED" FontSize="9.5" FontWeight="Bold" Foreground="#6B7E7C" FontFamily="Consolas, monospace" />
+                                    <TextBlock Text="4 Active · 100% Valid" FontSize="15" FontWeight="Bold" Foreground="#172B2D" Margin="0,2,0,0" />
+                                </StackPanel>
+
+                                <Border Grid.Column="1" Width="1" Background="#E8D7AD" Margin="14,2" />
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="AUTO-SYNC MODE" FontSize="9.5" FontWeight="Bold" Foreground="#6B7E7C" FontFamily="Consolas, monospace" />
+                                    <TextBlock Text="Realtime Polling" FontSize="15" FontWeight="Bold" Foreground="#287C7D" Margin="0,2,0,0" />
+                                </StackPanel>
+
+                                <Border Grid.Column="3" Width="1" Background="#E8D7AD" Margin="14,2" />
+
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="BRIDGE REGISTRY" FontSize="9.5" FontWeight="Bold" Foreground="#6B7E7C" FontFamily="Consolas, monospace" />
+                                    <TextBlock Text="4 Runtimes Synced" FontSize="15" FontWeight="Bold" Foreground="#D95D22" Margin="0,2,0,0" />
+                                </StackPanel>
+
+                                <Button Grid.Column="5" Style="{StaticResource WarmPrimaryBtn}" Content="Sync All Runtimes" Padding="14,6" Click="BtnSyncAllConfigs_Click" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Left Runtime Cards + Right Dark Diagnostic Panel -->
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="360" />
+                            </Grid.ColumnDefinitions>
+
+                            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="0,0,10,0">
+                                <StackPanel>
+                                    <!-- Antigravity -->
+                                    <Border Background="#FFF8E6" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="6" Padding="14,11" Margin="0,0,0,8">
+                                        <Grid>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="Google Antigravity" FontSize="14" FontWeight="Bold" Foreground="#172B2D" Margin="0,0,8,0" />
+                                                    <Border Background="#8AD6D1" CornerRadius="3" Padding="6,1">
+                                                        <TextBlock Text="SYNCED" FontSize="9.5" FontWeight="Bold" Foreground="#172B2D" FontFamily="Consolas, monospace" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Name="TxtPathAntigravity" Text="~/.gemini/config/mcp_config.json" FontSize="11.5" Foreground="#287C7D" Margin="0,4,0,2" FontFamily="Consolas, monospace" />
+                                                <TextBlock Text="100% Parsed · All 7 port listeners + stdio servers synced" FontSize="11" Foreground="#546D6E" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                                <Button Style="{StaticResource WarmBtn}" Content="Open" Padding="9,4" Margin="0,0,5,0" Click="BtnOpenAntigravityFile_Click" />
+                                                <Button Style="{StaticResource WarmBtn}" Content="Reload" Padding="9,4" Click="BtnReloadAntigravity_Click" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Claude Code CLI -->
+                                    <Border Background="#FFF8E6" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="6" Padding="14,11" Margin="0,0,0,8">
+                                        <Grid>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="Claude Code CLI" FontSize="14" FontWeight="Bold" Foreground="#172B2D" Margin="0,0,8,0" />
+                                                    <Border Background="#8AD6D1" CornerRadius="3" Padding="6,1">
+                                                        <TextBlock Text="SYNCED" FontSize="9.5" FontWeight="Bold" Foreground="#172B2D" FontFamily="Consolas, monospace" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Name="TxtPathClaudeCode" Text="~/.claude.json" FontSize="11.5" Foreground="#287C7D" Margin="0,4,0,2" FontFamily="Consolas, monospace" />
+                                                <TextBlock Text="Linked to PowerShell Global CLI runtime" FontSize="11" Foreground="#546D6E" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                                <Button Style="{StaticResource WarmBtn}" Content="Open" Padding="9,4" Margin="0,0,5,0" Click="BtnOpenClaudeCodeFile_Click" />
+                                                <Button Style="{StaticResource WarmBtn}" Content="Reload" Padding="9,4" Click="BtnReloadClaudeCode_Click" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- OpenAI Codex -->
+                                    <Border Background="#FFF8E6" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="6" Padding="14,11" Margin="0,0,0,8">
+                                        <Grid>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="OpenAI Codex" FontSize="14" FontWeight="Bold" Foreground="#172B2D" Margin="0,0,8,0" />
+                                                    <Border Background="#8AD6D1" CornerRadius="3" Padding="6,1">
+                                                        <TextBlock Text="SYNCED" FontSize="9.5" FontWeight="Bold" Foreground="#172B2D" FontFamily="Consolas, monospace" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Name="TxtPathCodex" Text="~/.codex/config.toml" FontSize="11.5" Foreground="#287C7D" Margin="0,4,0,2" FontFamily="Consolas, monospace" />
+                                                <TextBlock Text="TOML table [mcp_servers] mapped &amp; verified" FontSize="11" Foreground="#546D6E" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                                <Button Style="{StaticResource WarmBtn}" Content="Open" Padding="9,4" Margin="0,0,5,0" Click="BtnOpenCodexFile_Click" />
+                                                <Button Style="{StaticResource WarmBtn}" Content="Reload" Padding="9,4" Click="BtnReloadCodex_Click" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Claude Desktop -->
+                                    <Border Background="#FFF8E6" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="6" Padding="14,11">
+                                        <Grid>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="Claude Desktop App" FontSize="14" FontWeight="Bold" Foreground="#172B2D" Margin="0,0,8,0" />
+                                                    <Border Background="#8AD6D1" CornerRadius="3" Padding="6,1">
+                                                        <TextBlock Text="SYNCED" FontSize="9.5" FontWeight="Bold" Foreground="#172B2D" FontFamily="Consolas, monospace" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Name="TxtPathClaudeDesktop" Text="AppData/Roaming/Claude/claude_desktop_config.json" FontSize="11.5" Foreground="#287C7D" Margin="0,4,0,2" FontFamily="Consolas, monospace" />
+                                                <TextBlock Text="Local Windows Desktop Client synced" FontSize="11" Foreground="#546D6E" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                                <Button Style="{StaticResource WarmBtn}" Content="Open" Padding="9,4" Margin="0,0,5,0" Click="BtnOpenClaudeDesktopFile_Click" />
+                                                <Button Style="{StaticResource WarmBtn}" Content="Reload" Padding="9,4" Click="BtnReloadClaudeDesktop_Click" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </ScrollViewer>
+
+                            <!-- Right: Dark Topology & Diagnostic Panel -->
+                            <Border Grid.Column="1" Background="#172B2D" BorderBrush="#2C4C4F" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="30" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+
+                                    <Border Grid.Row="0" Background="#1F373A" BorderBrush="#2C4C4F" BorderThickness="0,0,0,1" Padding="12,0">
+                                        <Grid>
+                                            <TextBlock Text="LIVE TOPOLOGY &amp; DIAGNOSTIC" FontSize="10.5" FontWeight="Bold" Foreground="#8AD6D1" FontFamily="Consolas, monospace" VerticalAlignment="Center" />
+                                            <TextBlock Text="IPC v2" FontSize="10" Foreground="#7D9B9C" FontFamily="Consolas, monospace" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+
+                                    <TextBox Grid.Row="1" Name="TxtDiagnosticOutput" Background="#172B2D" BorderThickness="0" Padding="12"
+                                             Foreground="#D2E5E6" FontFamily="Consolas, monospace" FontSize="11.5"
+                                             IsReadOnly="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                             Text="Daemon Host: 127.0.0.1:8099 (pipe/artcraft-mcp-v2)&#x0a;&#x0a;[PORT MAPPING TABLE]&#x0a;• figcraft       -&gt; :7980 [ATTACH MODE · READY]&#x0a;• gridcraft      -&gt; :7979 [CONNECT MODE · READY]&#x0a;• lightcraft     -&gt; :7981 [CONNECT MODE · READY]&#x0a;• designcraft    -&gt; :7978 [CONNECT MODE · READY]&#x0a;• deckcraft      -&gt; :7977 [CONNECT MODE · READY]&#x0a;• wordcraft      -&gt; :7976 [CONNECT MODE · KEYED]&#x0a;• photocraft     -&gt; :7982 [BRIDGE MODE · READY]&#x0a;• craft-anything -&gt; Stdio [MCP SERVER · READY]&#x0a;• artcraft-omni  -&gt; Stdio [61 TOOLS · READY]&#x0a;&#x0a;[AI CLIENT STATUS]&#x0a;✓ Google Antigravity : Synced (mcp_config.json)&#x0a;✓ Claude Code CLI    : Synced (.claude.json)&#x0a;✓ OpenAI Codex       : Synced (config.toml)&#x0a;✓ Claude Desktop     : Synced (claude_desktop_config.json)&#x0a;&#x0a;State: All 8 Craft apps + Omni mapped &amp; live-monitored." />
+                                </Grid>
+                            </Border>
+                        </Grid>
+
+                        <Grid Grid.Row="2" Margin="0,6,0,0">
+                            <TextBlock Text="Inotify Watcher: Active · 4/4 Manifests Valid" FontSize="10.5" Foreground="#546D6E" FontFamily="Consolas, monospace" />
+                            <TextBlock Text="Daemon 127.0.0.1:8099 · Ports 7976–7982 ●" FontSize="10.5" Foreground="#287C7D" FontFamily="Consolas, monospace" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>
