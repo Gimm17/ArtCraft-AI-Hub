@@ -18,12 +18,27 @@
 
   <p>
     <a href="#-screenshots">Screenshots</a> •
+    <a href="#-download--auto-update">Download</a> •
     <a href="#-core-modules">Core Modules</a> •
     <a href="#-suite-port--mode-matrix">Port Matrix</a> •
     <a href="#-gemini-web-bridge--live-draw">Web Bridge</a> •
     <a href="#-build--run-from-source">Build &amp; Setup</a>
   </p>
 </div>
+
+---
+
+## 📦 Download & Auto-Update
+
+Download ready-to-run Windows builds directly from [**GitHub Releases**](https://github.com/Gimm17/ArtCraft-AI-Hub/releases) *(no .NET Runtime installation required — self-contained `win-x64`)*:
+
+| Artifact | Best For |
+| :--- | :--- |
+| **`ArtCraft-AI-Hub-Setup-v*.exe`** | Standard Windows installer (Start Menu &amp; Desktop shortcuts, uninstaller, installs cleanly to `%LocalAppData%\ArtCraftAIHub`). |
+| **`ArtCraft-AI-Hub-Portable-v*-win-x64.exe`** | Instant single-file portable launch (double-click and run anywhere). |
+| **`ArtCraft-AI-Hub-Portable-v*-win-x64.zip`** | Complete portable bundle including `Start_Gemini_Web_MCP.bat` &amp; `gemini-proxy/` scripts. |
+
+> **Built-in Update Notifier:** ArtCraft AI Hub automatically checks GitHub Releases on startup (or manually via **Check Update** in the titlebar / footer) and displays an in-app banner with **1-click Download &amp; Install** whenever you publish a new `v*` release.
 
 ---
 

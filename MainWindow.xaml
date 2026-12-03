@@ -488,9 +488,10 @@
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Border Width="11" Height="11" CornerRadius="2.5" Background="#FF8C52" Margin="0,0,8,0" VerticalAlignment="Center" />
                         <TextBlock Text="ArtCraft AI Hub — Studio Bridge &amp; Skills Center" FontSize="11.5" FontWeight="SemiBold" Foreground="#172B2D" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <Border Background="#359FA0" CornerRadius="3" Padding="6,1" VerticalAlignment="Center">
-                            <TextBlock Text="v2.8" FontSize="10" FontWeight="Bold" Foreground="#FFFDF5" FontFamily="Consolas, monospace" />
+                        <Border Background="#359FA0" CornerRadius="3" Padding="6,1" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock Name="TxtAppVersionBadge" Text="v2.8.0" FontSize="10" FontWeight="Bold" Foreground="#FFFDF5" FontFamily="Consolas, monospace" />
                         </Border>
+                        <Button Name="BtnCheckUpdate" WindowChrome.IsHitTestVisibleInChrome="True" Style="{StaticResource WarmBtn}" Content="Check Update" Padding="7,1" FontSize="10" Height="20" Click="BtnCheckUpdate_Click" ToolTip="Periksa rilis terbaru ArtCraft AI Hub di GitHub Releases" />
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -670,6 +671,8 @@
                                 <TextBlock Text="·" Foreground="#6B7E7C" VerticalAlignment="Center" Margin="2,0" FontSize="10" />
                                 <Button Style="{StaticResource WarmLinkBtn}" Content="Runtimes" Click="MenuRuntimes_Click" />
                                 <TextBlock Text="·" Foreground="#6B7E7C" VerticalAlignment="Center" Margin="2,0" FontSize="10" />
+                                <Button Style="{StaticResource WarmLinkBtn}" Content="Update" Click="BtnCheckUpdate_Click" />
+                                <TextBlock Text="·" Foreground="#6B7E7C" VerticalAlignment="Center" Margin="2,0" FontSize="10" />
                                 <Button Style="{StaticResource WarmLinkBtn}" Content="About" Click="MenuHelp_Click" />
                             </StackPanel>
                         </StackPanel>
@@ -678,6 +681,36 @@
 
                 <!-- MAIN WORKSPACE AREA -->
                 <Grid Grid.Column="1" Background="#FFF0C5" Margin="14,10,14,8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- AUTO-UPDATE NOTIFICATION BANNER -->
+                    <Border Name="UpdateBanner" Grid.Row="0" Visibility="Collapsed" Background="#E2F4F2" BorderBrush="#359FA0" BorderThickness="1.2" CornerRadius="6" Padding="10,7" Margin="0,0,0,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                                <Border Background="#FF8C52" CornerRadius="4" Padding="6,2" Margin="0,0,8,0" VerticalAlignment="Center">
+                                    <TextBlock Text="UPDATE" FontSize="9.5" FontWeight="Bold" Foreground="#FFFDF5" FontFamily="Consolas, monospace" />
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Name="TxtUpdateHeadline" Text="ArtCraft AI Hub versi baru tersedia!" FontSize="12" FontWeight="Bold" Foreground="#172B2D" />
+                                    <TextBlock Name="TxtUpdateDetails" Text="Setup Installer &amp; Portable siap diunduh dari GitHub Releases." FontSize="10.5" Foreground="#287C7D" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Name="BtnDownloadUpdate" Style="{StaticResource WarmPrimaryBtn}" Content="Download &amp; Install" Padding="10,4" Margin="0,0,5,0" Click="BtnDownloadUpdate_Click" />
+                                <Button Style="{StaticResource WarmBtn}" Content="Release Page" Padding="9,4" Margin="0,0,5,0" Click="BtnOpenReleasePage_Click" />
+                                <Button Style="{StaticResource WarmBtn}" Content="×" Padding="7,4" Click="BtnDismissUpdate_Click" ToolTip="Tutup notifikasi" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Grid Grid.Row="1">
 
                     <!-- ==================================================== -->
                     <!-- VIEW 1: LIVE BRIDGE & APPS (COMPACT 8-ROW MATRIX)    -->
@@ -1530,6 +1563,7 @@
                             <TextBlock Text="Inotify Watcher: Active · 4/4 Manifests Valid" FontSize="10.5" Foreground="#546D6E" FontFamily="Consolas, monospace" />
                             <TextBlock Text="Daemon 127.0.0.1:8099 · Ports 7976–7982 ●" FontSize="10.5" Foreground="#287C7D" FontFamily="Consolas, monospace" HorizontalAlignment="Right" />
                         </Grid>
+                    </Grid>
                     </Grid>
                 </Grid>
             </Grid>

@@ -2,6 +2,9 @@
 bin/
 obj/
 publish/
+dist-portable/
+release-assets/
+installer/Output/
 .vs/
 
 # Node dependencies (gemini-proxy)

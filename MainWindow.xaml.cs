@@ -4,7 +4,10 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
@@ -175,6 +178,30 @@ namespace ArtCraftAIHub
         private readonly string _codexConfig = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @".codex\config.toml");
         private readonly string _claudeDesktopConfig = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Claude\claude_desktop_config.json");
 
+        private const string GitHubReleasesLatestApi = "https://api.github.com/repos/Gimm17/ArtCraft-AI-Hub/releases/latest";
+        private const string GitHubReleasesPage = "https://github.com/Gimm17/ArtCraft-AI-Hub/releases";
+        private static readonly HttpClient UpdateHttpClient = CreateUpdateHttpClient();
+        private string _latestReleasePageUrl = GitHubReleasesPage;
+        private string? _latestSetupDownloadUrl;
+        private string? _latestSetupFileName;
+        private string? _latestReleaseTag;
+        private bool _isCheckingUpdate;
+        private bool _isDownloadingUpdate;
+
+        private static HttpClient CreateUpdateHttpClient()
+        {
+            var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ArtCraftAIHub", GetCurrentAppVersionString()));
+            client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+            return client;
+        }
+
+        private static string GetCurrentAppVersionString()
+        {
+            var v = Assembly.GetExecutingAssembly().GetName().Version;
+            return v == null ? "2.8.0" : $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
+        }
+
         public MainWindow()
         {
             InitializeComponent();
@@ -183,6 +210,11 @@ namespace ArtCraftAIHub
             _warmPrimaryStyle = (Style)FindResource("WarmPrimaryBtn");
             _warmTealStyle = (Style)FindResource("WarmTealBtn");
             _warmInactiveStyle = (Style)FindResource("WarmInactiveBtn");
+
+            if (TxtAppVersionBadge != null)
+            {
+                TxtAppVersionBadge.Text = $"v{GetCurrentAppVersionString()}";
+            }
 
             LoadAppIcon();
             LoadLiveDrawSettings();
@@ -205,6 +237,7 @@ namespace ArtCraftAIHub
             TxtPathClaudeDesktop.Text = _claudeDesktopConfig;
 
             _ = RefreshStatusAsync(forceDocQuery: true);
+            _ = CheckForUpdatesDeferredAsync();
 
             _pollTimer = new DispatcherTimer(DispatcherPriority.Background)
             {
@@ -2321,11 +2354,283 @@ namespace ArtCraftAIHub
 
         private void MenuHelp_Click(object sender, RoutedEventArgs e)
         {
+            string ver = GetCurrentAppVersionString();
             MessageBox.Show(
-                "ArtCraft AI Hub v2.8 — Warm Compact Studio\nGPU-accelerated Studio Bridge & Skills Center for FigCraft, GridCraft, LightCraft, DesignCraft, DeckCraft, WordCraft, PhotoCraft, Craft Anything & ArtCraft Omni.",
+                $"ArtCraft AI Hub v{ver} — Warm Compact Studio\nGPU-accelerated Studio Bridge & Skills Center for FigCraft, GridCraft, LightCraft, DesignCraft, DeckCraft, WordCraft, PhotoCraft, Craft Anything & ArtCraft Omni.\n\nGitHub: https://github.com/Gimm17/ArtCraft-AI-Hub",
                 "About ArtCraft AI Hub",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
+        }
+
+        // ==========================================
+        // 7. AUTO-CHECK GITHUB RELEASES UPDATE
+        // ==========================================
+        private async Task CheckForUpdatesDeferredAsync()
+        {
+            await Task.Delay(1600).ConfigureAwait(true);
+            await CheckForUpdatesAsync(userInitiated: false).ConfigureAwait(true);
+        }
+
+        private static Version ParseSemVerSafe(string? rawTag)
+        {
+            if (string.IsNullOrWhiteSpace(rawTag)) return new Version(0, 0, 0);
+            string cleaned = rawTag.Trim().TrimStart('v', 'V');
+            int dashIdx = cleaned.IndexOf('-');
+            if (dashIdx > 0) cleaned = cleaned[..dashIdx];
+            var parts = cleaned.Split('.', StringSplitOptions.RemoveEmptyEntries);
+            int major = parts.Length > 0 && int.TryParse(parts[0], out int ma) ? ma : 0;
+            int minor = parts.Length > 1 && int.TryParse(parts[1], out int mi) ? mi : 0;
+            int build = parts.Length > 2 && int.TryParse(parts[2], out int bu) ? bu : 0;
+            return new Version(major, minor, build);
+        }
+
+        private async Task CheckForUpdatesAsync(bool userInitiated)
+        {
+            if (_isCheckingUpdate) return;
+            _isCheckingUpdate = true;
+
+            if (userInitiated && BtnCheckUpdate != null)
+            {
+                BtnCheckUpdate.IsEnabled = false;
+                BtnCheckUpdate.Content = "Checking...";
+            }
+
+            try
+            {
+                using var resp = await UpdateHttpClient.GetAsync(GitHubReleasesLatestApi).ConfigureAwait(true);
+                if (!resp.IsSuccessStatusCode)
+                {
+                    if (userInitiated)
+                    {
+                        Log(resp.StatusCode == System.Net.HttpStatusCode.NotFound
+                            ? $"Belum ada release di GitHub (versi lokal v{GetCurrentAppVersionString()})."
+                            : $"Cek update gagal (HTTP {(int)resp.StatusCode}).", false);
+                        if (resp.StatusCode == System.Net.HttpStatusCode.NotFound)
+                        {
+                            MessageBox.Show(
+                                $"Versi saat ini: v{GetCurrentAppVersionString()}.\nBelum ada rilis publik terbaru di GitHub Releases.",
+                                "ArtCraft AI Hub Update",
+                                MessageBoxButton.OK,
+                                MessageBoxImage.Information);
+                        }
+                    }
+                    return;
+                }
+
+                string jsonText = await resp.Content.ReadAsStringAsync().ConfigureAwait(true);
+                var root = JsonNode.Parse(jsonText);
+                string? tagName = root?["tag_name"]?.ToString();
+                string? htmlUrl = root?["html_url"]?.ToString();
+                string? relName = root?["name"]?.ToString();
+                string? body = root?["body"]?.ToString();
+
+                Version currentVer = ParseSemVerSafe(GetCurrentAppVersionString());
+                Version latestVer = ParseSemVerSafe(tagName);
+
+                if (!string.IsNullOrWhiteSpace(htmlUrl))
+                {
+                    _latestReleasePageUrl = htmlUrl!;
+                }
+
+                string? setupUrl = null;
+                string? setupFile = null;
+                string? fallbackUrl = null;
+                string? fallbackFile = null;
+
+                if (root?["assets"] is JsonArray assets)
+                {
+                    foreach (var asset in assets)
+                    {
+                        string? name = asset?["name"]?.ToString();
+                        string? url = asset?["browser_download_url"]?.ToString();
+                        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(url)) continue;
+
+                        if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
+                            name.Contains("Setup", StringComparison.OrdinalIgnoreCase))
+                        {
+                            setupUrl = url;
+                            setupFile = name;
+                            break;
+                        }
+                        if (fallbackUrl == null &&
+                            (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ||
+                             name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            fallbackUrl = url;
+                            fallbackFile = name;
+                        }
+                    }
+                }
+
+                _latestSetupDownloadUrl = setupUrl ?? fallbackUrl;
+                _latestSetupFileName = setupFile ?? fallbackFile;
+                _latestReleaseTag = string.IsNullOrWhiteSpace(tagName) ? $"v{latestVer}" : tagName;
+
+                if (latestVer > currentVer)
+                {
+                    string summaryLine = "";
+                    if (!string.IsNullOrWhiteSpace(body))
+                    {
+                        var firstLine = body.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                            .Select(l => l.Trim().TrimStart('#', '*', '-', ' '))
+                            .FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
+                        if (!string.IsNullOrWhiteSpace(firstLine))
+                        {
+                            summaryLine = firstLine.Length > 110 ? $"{firstLine[..107]}..." : firstLine;
+                        }
+                    }
+
+                    TxtUpdateHeadline.Text = $"Update tersedia: {(!string.IsNullOrWhiteSpace(relName) ? relName : _latestReleaseTag)} (Lokal: v{GetCurrentAppVersionString()})";
+                    TxtUpdateDetails.Text = string.IsNullOrWhiteSpace(summaryLine)
+                        ? (_latestSetupFileName != null ? $"Siap diunduh: {_latestSetupFileName}" : "Klik Release Page untuk mengunduh Setup / Portable terbaru.")
+                        : summaryLine;
+                    BtnDownloadUpdate.Content = setupUrl != null ? "Download & Install" : "Download Update";
+                    UpdateBanner.Visibility = Visibility.Visible;
+
+                    if (BtnCheckUpdate != null)
+                    {
+                        BtnCheckUpdate.Content = $"Update {_latestReleaseTag}!";
+                        if (_warmPrimaryStyle != null) BtnCheckUpdate.Style = _warmPrimaryStyle;
+                    }
+
+                    Log($"🔔 Update baru tersedia: {_latestReleaseTag} (saat ini v{GetCurrentAppVersionString()}).");
+                }
+                else
+                {
+                    if (BtnCheckUpdate != null)
+                    {
+                        BtnCheckUpdate.Content = "Check Update";
+                        if (_warmBtnStyle != null) BtnCheckUpdate.Style = _warmBtnStyle;
+                    }
+                    if (userInitiated)
+                    {
+                        Log($"✅ ArtCraft AI Hub sudah versi terbaru (v{GetCurrentAppVersionString()}).");
+                        MessageBox.Show(
+                            $"Anda sudah menggunakan versi terbaru (v{GetCurrentAppVersionString()}).",
+                            "ArtCraft AI Hub Update",
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Information);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                if (userInitiated)
+                {
+                    Log($"Gagal memeriksa update: {ex.Message}", false);
+                }
+            }
+            finally
+            {
+                _isCheckingUpdate = false;
+                if (BtnCheckUpdate != null)
+                {
+                    BtnCheckUpdate.IsEnabled = true;
+                    if (UpdateBanner.Visibility != Visibility.Visible)
+                    {
+                        BtnCheckUpdate.Content = "Check Update";
+                    }
+                }
+            }
+        }
+
+        private async void BtnCheckUpdate_Click(object sender, RoutedEventArgs e)
+        {
+            if (UpdateBanner.Visibility == Visibility.Visible && sender == BtnCheckUpdate)
+            {
+                await CheckForUpdatesAsync(userInitiated: true).ConfigureAwait(true);
+                return;
+            }
+            await CheckForUpdatesAsync(userInitiated: true).ConfigureAwait(true);
+        }
+
+        private void BtnDismissUpdate_Click(object sender, RoutedEventArgs e)
+        {
+            UpdateBanner.Visibility = Visibility.Collapsed;
+        }
+
+        private void BtnOpenReleasePage_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = string.IsNullOrWhiteSpace(_latestReleasePageUrl) ? GitHubReleasesPage : _latestReleasePageUrl,
+                    UseShellExecute = true
+                });
+            }
+            catch { }
+        }
+
+        private async void BtnDownloadUpdate_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isDownloadingUpdate) return;
+
+            if (string.IsNullOrWhiteSpace(_latestSetupDownloadUrl) || string.IsNullOrWhiteSpace(_latestSetupFileName))
+            {
+                BtnOpenReleasePage_Click(sender, e);
+                return;
+            }
+
+            _isDownloadingUpdate = true;
+            BtnDownloadUpdate.IsEnabled = false;
+            BtnDownloadUpdate.Content = "Downloading...";
+
+            try
+            {
+                string updateDir = Path.Combine(Path.GetTempPath(), "ArtCraftAIHub-Updates");
+                Directory.CreateDirectory(updateDir);
+                string destPath = Path.Combine(updateDir, _latestSetupFileName);
+
+                using (var dlClient = new HttpClient { Timeout = TimeSpan.FromMinutes(5) })
+                {
+                    dlClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ArtCraftAIHub", GetCurrentAppVersionString()));
+                    using var resp = await dlClient.GetAsync(_latestSetupDownloadUrl, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(true);
+                    resp.EnsureSuccessStatusCode();
+
+                    long? totalBytes = resp.Content.Headers.ContentLength;
+                    await using var src = await resp.Content.ReadAsStreamAsync().ConfigureAwait(true);
+                    await using var dst = new FileStream(destPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, true);
+
+                    byte[] buffer = new byte[65536];
+                    long downloaded = 0;
+                    int read;
+                    while ((read = await src.ReadAsync(buffer.AsMemory(0, buffer.Length)).ConfigureAwait(true)) > 0)
+                    {
+                        await dst.WriteAsync(buffer.AsMemory(0, read)).ConfigureAwait(true);
+                        downloaded += read;
+                        if (totalBytes.HasValue && totalBytes.Value > 0)
+                        {
+                            int pct = Math.Min(100, (int)(downloaded * 100L / totalBytes.Value));
+                            BtnDownloadUpdate.Content = $"Downloading {pct}%";
+                        }
+                    }
+                }
+
+                Log($"✅ Update selesai diunduh ke: {destPath}");
+
+                if (destPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    Process.Start(new ProcessStartInfo { FileName = destPath, UseShellExecute = true });
+                    BtnDownloadUpdate.Content = "Installer Opened ✓";
+                }
+                else
+                {
+                    Process.Start("explorer.exe", $"/select,\"{destPath}\"");
+                    BtnDownloadUpdate.Content = "Saved to Temp ✓";
+                }
+            }
+            catch (Exception ex)
+            {
+                Log($"Gagal mengunduh update: {ex.Message}", false);
+                BtnDownloadUpdate.Content = "Retry Download";
+                BtnOpenReleasePage_Click(sender, e);
+            }
+            finally
+            {
+                _isDownloadingUpdate = false;
+                BtnDownloadUpdate.IsEnabled = true;
+            }
         }
     }
 }
