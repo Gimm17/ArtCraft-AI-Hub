@@ -21,7 +21,7 @@
     <a href="#-download--auto-update">Download</a> •
     <a href="#-core-modules">Core Modules</a> •
     <a href="#-suite-port--mode-matrix">Port Matrix</a> •
-    <a href="#-gemini-web-bridge--live-draw">Web Bridge</a> •
+    <a href="#-standalone-vs-paired-mode-supercharged-with-chrome-extension">Standalone vs. Paired</a> •
     <a href="#-build--run-from-source">Build &amp; Setup</a>
   </p>
 </div>
@@ -105,13 +105,19 @@ Download ready-to-run Windows builds directly from [**GitHub Releases**](https:/
 
 ---
 
-## 🌐 Gemini Web Bridge & Live Draw
+## 🌐 Standalone vs. Paired Mode (Supercharged with Chrome Extension)
 
-ArtCraft AI Hub pairs with the custom Chrome extension [**ArtCraft Studio — MCP Bridge**](https://github.com/Gimm17/ArtCraft-Studio-MCP):
+**ArtCraft AI Hub** works cleanly on its own — and becomes dramatically more capable when paired with its companion Chrome extension, [**ArtCraft Studio — MCP Bridge**](https://github.com/Gimm17/ArtCraft-Studio-MCP):
 
+| Mode | Best For | What You Get |
+| :--- | :--- | :--- |
+| **Standalone Mode** *(Desktop App Only)* | Native desktop & CLI AI runtimes (**Google Antigravity**, **Claude Code CLI**, **OpenAI Codex**, **Claude Desktop**) | Full 8-App live launcher & port monitor (`7976–7982` + `Stdio`), 4-runtime MCP config auto-sync, 22-card Agent Skills Matrix, Direct JSON-RPC Console, and built-in GitHub Release auto-updater. |
+| **Paired Mode** *(`ArtCraft AI Hub` + [`ArtCraft-Studio-MCP`](https://github.com/Gimm17/ArtCraft-Studio-MCP))* | Full desktop + browser orchestration in **Gemini Web**, **ChatGPT**, **Claude**, **Perplexity**, **Grok**, and more | Everything in Standalone **plus**: 1-click `:3006/sse` Web Bridge, per-app profile switching (`FigCraft`, `WordCraft`, `DeckCraft`, `DesignCraft`, `LightCraft`, `PhotoCraft`, `All Craft Suite`), `:3007` real-time progressive Live Draw streaming (`0ms` / `50ms` / `110ms` + `Auto ZoomFit`), automatic `No project open` sync when apps close, and coordinated `42% Chrome / 58% Desktop App` Split Studio layout. |
+
+### How Paired Mode Works Under the Hood
 1. **SSE Proxy (`http://localhost:3006/sse`):** Managed via `gemini-proxy/` (`@srbhptl39/mcp-superassistant-proxy`) or standalone via `Start_Gemini_Web_MCP.bat`.
 2. **Progressive Live Draw Wrapper (`http://127.0.0.1:3007`):** `gemini-proxy/artcraft-figcraft-wrapper.mjs` intercepts `batch` calls, resolves `$ref` / `$step` layer references step-by-step, triggers `view.zoomFit`, streams live canvas previews to `:3007/preview.json`, and clears stale previews immediately with `No project open` whenever the target app closes.
-3. **Standalone Compatibility:** Prefer browser-only usage without running the desktop Hub? Install [**ArtCraft Studio — MCP Bridge**](https://github.com/Gimm17/ArtCraft-Studio-MCP) directly — Split View, Live Draw, and Safety Guard also work standalone.
+3. **Prefer Browser-Only Without `.exe`?** Visit [**Gimm17/ArtCraft-Studio-MCP**](https://github.com/Gimm17/ArtCraft-Studio-MCP) — the Chrome extension also runs completely standalone on Windows, macOS, and Linux with no desktop `.exe` required.
 
 ---
 
