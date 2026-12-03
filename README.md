@@ -144,6 +144,12 @@ Run the published executable:
 .\Start_Gemini_Web_MCP.bat
 ```
 
+### 4. Build & Publish Release Artifacts (Setup EXE + Portable EXE/ZIP)
+```powershell
+.\scripts\build-release.ps1            # Builds Setup EXE + Portable EXE & ZIP into release-assets\
+.\scripts\build-release.ps1 -Upload    # Builds and uploads directly to GitHub Releases via gh CLI
+```
+
 ---
 
 ## 📁 Repository Structure

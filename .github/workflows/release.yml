@@ -1,9 +1,6 @@
 name: Build & Release ArtCraft AI Hub
 
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
       tag:

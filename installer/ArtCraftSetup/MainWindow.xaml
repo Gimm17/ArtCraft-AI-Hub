@@ -1,0 +1,71 @@
+<Window x:Class="ArtCraftSetup.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ArtCraft AI Hub — Installer"
+        Height="340" Width="490"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Background="#FFF0C5"
+        Foreground="#172B2D"
+        FontFamily="Segoe UI, Inter, Arial">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,14">
+            <Border Width="42" Height="42" CornerRadius="9" Background="#FF8C52" Margin="0,0,12,0">
+                <TextBlock Text="AC" Foreground="#FFFDF5" FontWeight="Bold" FontSize="16"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Name="TxtHeaderTitle" Text="ArtCraft AI Hub Setup" FontSize="17" FontWeight="Bold" Foreground="#172B2D" />
+                <TextBlock Name="TxtHeaderSub" Text="Warm Compact Studio Edition · Windows x64" FontSize="11.5" Foreground="#546D6E" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Body Card -->
+        <Border Grid.Row="1" Background="#FFF8E6" BorderBrush="#D6BE85" BorderThickness="1" CornerRadius="8" Padding="14">
+            <StackPanel>
+                <TextBlock Text="Install Location" FontSize="11.5" FontWeight="SemiBold" Foreground="#546D6E" Margin="0,0,0,4" />
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox Name="TxtInstallDir" Grid.Column="0" Height="30" Padding="8,5" FontSize="11.5"
+                             Background="#FFFDF5" BorderBrush="#DFCA96" BorderThickness="1" Foreground="#172B2D"
+                             VerticalContentAlignment="Center" />
+                    <Button Grid.Column="1" Content="Browse..." Height="30" Padding="10,0" Margin="6,0,0,0"
+                            Background="#F3DFAD" BorderBrush="#D6BE85" Foreground="#172B2D" FontWeight="SemiBold"
+                            Click="BtnBrowse_Click" Cursor="Hand" />
+                </Grid>
+
+                <CheckBox Name="ChkDesktop" Content="Create Desktop Shortcut" IsChecked="True" Margin="0,0,0,6"
+                          Foreground="#172B2D" FontSize="12" />
+                <CheckBox Name="ChkStartMenu" Content="Create Start Menu Shortcut" IsChecked="True" Margin="0,0,0,6"
+                          Foreground="#172B2D" FontSize="12" />
+                <CheckBox Name="ChkLaunch" Content="Launch ArtCraft AI Hub after installation" IsChecked="True"
+                          Foreground="#172B2D" FontSize="12" />
+
+                <ProgressBar Name="ProgressBar" Height="8" Margin="0,12,0,4" Visibility="Collapsed"
+                             Background="#F3DFAD" Foreground="#359FA0" BorderBrush="#D6BE85" BorderThickness="1" />
+                <TextBlock Name="TxtStatus" Text="Ready to install self-contained desktop hub + Web MCP proxy scripts."
+                           FontSize="11" Foreground="#546D6E" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
+            </StackPanel>
+        </Border>
+
+        <!-- Footer Buttons -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Name="BtnCancel" Content="Cancel" Width="88" Height="32" Margin="0,0,8,0"
+                    Background="#FFF8E6" BorderBrush="#D6BE85" Foreground="#172B2D" FontWeight="SemiBold"
+                    Click="BtnCancel_Click" Cursor="Hand" />
+            <Button Name="BtnInstall" Content="Install Now" Width="126" Height="32"
+                    Background="#FF8C52" BorderBrush="#E6763E" Foreground="#FFFDF5" FontWeight="Bold"
+                    Click="BtnInstall_Click" Cursor="Hand" />
+        </StackPanel>
+    </Grid>
+</Window>
