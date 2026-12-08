@@ -22,6 +22,10 @@
     <None Update="icon.ico">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Include="gemini-proxy\artcraft-figcraft-wrapper.mjs">
+      <Link>gemini-proxy\artcraft-figcraft-wrapper.mjs</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>

@@ -719,6 +719,41 @@ namespace ArtCraftAIHub
                     return $"Pixel & Layer Engine Live · :{port}";
                 }
 
+                if (appKey == "figcraft")
+                {
+                    string tokPath = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                        "FigCraft",
+                        "control",
+                        $"{port}.token");
+                    if (!File.Exists(tokPath)) return $"GUI aktif (:{port}) · Menunggu token";
+
+                    string tok = (await File.ReadAllTextAsync(tokPath).ConfigureAwait(false)).Trim();
+                    string resp = await SendRpcOnceAsync(port, $"{{\"id\":99,\"token\":\"{tok}\",\"method\":\"document.inspect\",\"params\":{{}}}}\n").ConfigureAwait(false);
+                    var root = JsonNode.Parse(resp);
+                    if (root?["ok"]?.GetValue<bool>() == true && root["result"] is JsonObject resObj)
+                    {
+                        string? name = resObj["name"]?.ToString();
+                        bool dirty = resObj["dirty"]?.GetValue<bool>() ?? false;
+                        int? currentPageId = resObj["currentPage"]?.GetValue<int>();
+                        string pageName = "Page 1";
+                        if (resObj["pages"] is JsonArray pages && pages.Count > 0)
+                        {
+                            JsonNode? curPage = pages[0];
+                            if (currentPageId.HasValue)
+                            {
+                                foreach (var p in pages)
+                                {
+                                    if (p?["id"]?.GetValue<int>() == currentPageId.Value) { curPage = p; break; }
+                                }
+                            }
+                            pageName = curPage?["name"]?.ToString() ?? pageName;
+                        }
+                        return $"{name ?? "Untitled"}{(dirty ? " *" : "")} · {pageName}";
+                    }
+                    return null;
+                }
+
                 if (appKey == "wordcraft")
                 {
                     string keyPath = Path.Combine(
@@ -907,6 +942,36 @@ namespace ArtCraftAIHub
             }
         }
 
+        private static string ResolveFigCraftWrapperPath()
+        {
+            string baseCandidate = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "gemini-proxy", "artcraft-figcraft-wrapper.mjs");
+            if (File.Exists(baseCandidate)) return baseCandidate;
+            return FigCraftWrapperJs;
+        }
+
+        private static string ResolveNodeExePath()
+        {
+            string nvmNode = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Author Software", "nvm", ".nodejs", "node.exe");
+            if (File.Exists(nvmNode)) return nvmNode;
+
+            string pfNode = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "nodejs", "node.exe");
+            if (File.Exists(pfNode)) return pfNode;
+
+            string pathEnv = Environment.GetEnvironmentVariable("PATH") ?? "";
+            foreach (string dir in pathEnv.Split(';', StringSplitOptions.RemoveEmptyEntries))
+            {
+                try
+                {
+                    string candidate = Path.Combine(dir.Trim(), "node.exe");
+                    if (File.Exists(candidate)) return candidate;
+                }
+                catch { }
+            }
+            return "node";
+        }
+
         private void SyncApp(string appKey, string cliPath, string port, bool isLive, string attachFlag)
         {
             try
@@ -920,7 +985,16 @@ namespace ArtCraftAIHub
                 {
                     if (isLive)
                     {
-                        args = new[] { "mcp", attachFlag, port, "--timeout", "300" };
+                        string wrapperPath = ResolveFigCraftWrapperPath();
+                        if (File.Exists(wrapperPath))
+                        {
+                            cliPath = ResolveNodeExePath();
+                            args = new[] { wrapperPath, "--ide-bridge", attachFlag, port, "--timeout", "300" };
+                        }
+                        else
+                        {
+                            args = new[] { "mcp", attachFlag, port, "--timeout", "300" };
+                        }
                     }
                     else
                     {
@@ -960,7 +1034,11 @@ namespace ArtCraftAIHub
                 UpdateJsonMcpConfig(_claudeDesktopConfig, appKey, cliPath, args);
                 UpdateCodexTomlConfig(_codexConfig, appKey, cliPath, args);
 
-                string modeLabel = args.Length <= 1 ? (appKey == "artcraft" ? "STDIO (61 Tools)" : "HEADLESS / STDIO") : $"LIVE ({string.Join(" ", args.Skip(1))})";
+                string modeLabel = args.Length <= 1
+                    ? (appKey == "artcraft" ? "STDIO (61 Tools)" : "HEADLESS / STDIO")
+                    : args.Contains("--ide-bridge")
+                        ? $"LIVE AUTO-RECONNECT ({attachFlag} {port})"
+                        : $"LIVE ({string.Join(" ", args.Skip(1))})";
                 Log($"✅ Sync {appKey} -> {modeLabel} di 4 AI runtimes selesai.");
             }
             catch (Exception ex)
@@ -1005,7 +1083,7 @@ namespace ArtCraftAIHub
             try
             {
                 string toml = File.ReadAllText(filePath);
-                string argsStr = "[" + string.Join(", ", Array.ConvertAll(args, a => $"\"{a}\"")) + "]";
+                string argsStr = "[" + string.Join(", ", Array.ConvertAll(args, a => $"\"{a.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"")) + "]";
 
                 string pattern = $@"\[mcp_servers\.{Regex.Escape(appKey)}\][\s\S]*?(?=\n\[|\z)";
                 string replacement = $"[mcp_servers.{appKey}]\ncommand = '{cliPath}'\nargs = {argsStr}\n";
@@ -1323,13 +1401,14 @@ namespace ArtCraftAIHub
 
             if (profile == "figcraft" || profile == "all")
             {
+                string figWrapperPath = ResolveFigCraftWrapperPath();
                 string[] figWrapperArgs = liveMode
-                    ? new[] { FigCraftWrapperJs, "--attach", figPort.ToString(), "--timeout", "300" }
-                    : new[] { FigCraftWrapperJs, "--headless", "--automation-read-root", _figAgentDir, "--automation-write-root", _figAgentDir };
+                    ? new[] { figWrapperPath, "--attach", figPort.ToString(), "--timeout", "300" }
+                    : new[] { figWrapperPath, "--headless", "--automation-read-root", _figAgentDir, "--automation-write-root", _figAgentDir };
 
                 servers["figcraft"] = new JsonObject
                 {
-                    ["command"] = "node",
+                    ["command"] = ResolveNodeExePath(),
                     ["args"] = new JsonArray(Array.ConvertAll(figWrapperArgs, a => (JsonNode?)JsonValue.Create(a)))
                 };
             }
@@ -2102,23 +2181,29 @@ namespace ArtCraftAIHub
 
             string presetLabel = (CmbPresetCommand?.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? targetTag;
 
-            if (targetTag == "craft-anything" || targetTag == "artcraft" || targetTag == "wordcraft" || targetTag == "photocraft")
+            if (targetTag == "craft-anything" || targetTag == "artcraft" || targetTag == "figcraft" || targetTag == "wordcraft" || targetTag == "photocraft")
             {
+                int figPort = int.TryParse(TxtPortFig.Text, out int pfg) ? pfg : 7980;
                 int wordPort = int.TryParse(TxtPortWord.Text, out int pw) ? pw : 7976;
                 int photoPort = int.TryParse(TxtPortPhoto.Text, out int pph) ? pph : 7982;
+                bool figLive = targetTag == "figcraft" && (await PingPortAsync(figPort)).IsListening;
                 bool wordLive = targetTag == "wordcraft" && (await PingPortAsync(wordPort)).IsListening;
                 bool photoLive = targetTag == "photocraft" && (await PingPortAsync(photoPort)).IsListening;
+                if (targetTag == "figcraft" && !figLive) Directory.CreateDirectory(_figAgentDir);
                 if (targetTag == "photocraft" && !photoLive) Directory.CreateDirectory(_photoAgentDir);
 
                 string targetExe = targetTag == "artcraft" ? ArtCraftMcpExe
+                    : targetTag == "figcraft" ? FigCli
                     : targetTag == "wordcraft" ? WordCli
                     : targetTag == "photocraft" ? PhotoCli
                     : CraftCli;
                 string targetArgs = targetTag == "artcraft" ? ""
+                    : targetTag == "figcraft" ? (figLive ? $"mcp --attach {figPort} --timeout 300" : $"mcp --headless --automation-read-root \"{_figAgentDir}\" --automation-write-root \"{_figAgentDir}\"")
                     : targetTag == "wordcraft" ? (wordLive ? $"mcp --connect 127.0.0.1:{wordPort}" : "mcp")
                     : targetTag == "photocraft" ? (photoLive ? $"mcp --bridge 127.0.0.1:{photoPort}" : $"mcp --automation-read-root \"{_photoAgentDir}\" --automation-write-root \"{_photoAgentDir}\"")
                     : "mcp";
                 string targetName = targetTag == "artcraft" ? "ArtCraft Omni"
+                    : targetTag == "figcraft" ? "FigCraft"
                     : targetTag == "wordcraft" ? "WordCraft"
                     : targetTag == "photocraft" ? "PhotoCraft"
                     : "Craft Anything";
@@ -2142,7 +2227,7 @@ namespace ArtCraftAIHub
                         using var proc = Process.Start(psi);
                         if (proc != null)
                         {
-                            if (targetTag == "photocraft")
+                            if (targetTag == "photocraft" || targetTag == "figcraft")
                             {
                                 proc.StandardInput.WriteLine("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":\"artcraft-hub\",\"version\":\"2.8\"}}}");
                                 proc.StandardInput.WriteLine("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\",\"params\":{}}");
@@ -2160,7 +2245,7 @@ namespace ArtCraftAIHub
                             proc.WaitForExit(6000);
 
                             string raw = !string.IsNullOrWhiteSpace(outText) ? outText : errText;
-                            if (targetTag == "photocraft" && !string.IsNullOrWhiteSpace(outText))
+                            if ((targetTag == "photocraft" || targetTag == "figcraft") && !string.IsNullOrWhiteSpace(outText))
                             {
                                 var lines = outText.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
                                 if (lines.Length > 0) raw = lines[^1];

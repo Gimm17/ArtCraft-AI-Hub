@@ -9,6 +9,10 @@ const SETTINGS_PATH = 'C:\\Users\\Lyvn\\AppData\\Local\\ArtCraftAIHub\\live-draw
 const PREVIEW_PATH = 'C:\\Users\\Lyvn\\AppData\\Local\\ArtCraftAIHub\\live-preview.png';
 const PREVIEW_PORT = Number(process.env.ARTCRAFT_PREVIEW_PORT) || 3007;
 
+const RAW_ARGS = process.argv.slice(2);
+const IDE_BRIDGE = RAW_ARGS.includes('--ide-bridge') || RAW_ARGS.includes('--no-preview-server');
+const CLI_FORWARD_ARGS = RAW_ARGS.filter((a) => a !== '--ide-bridge' && a !== '--no-preview-server');
+
 function parseAttachPort(argv) {
   const idx = argv.indexOf('--attach');
   if (idx >= 0 && argv[idx + 1]) {
@@ -18,7 +22,17 @@ function parseAttachPort(argv) {
   return null;
 }
 
-const ATTACH_PORT = parseAttachPort(process.argv.slice(2));
+function readAttachTokenSnapshot(port) {
+  if (!port || !process.env.APPDATA) return '';
+  try {
+    const p = path.join(process.env.APPDATA, 'FigCraft', 'control', `${port}.token`);
+    return fs.readFileSync(p, 'utf8').trim();
+  } catch {
+    return '';
+  }
+}
+
+const ATTACH_PORT = parseAttachPort(CLI_FORWARD_ARGS);
 
 function isTcpPortOpen(port, timeoutMs = 280) {
   if (!port) return Promise.resolve(true);
@@ -124,7 +138,9 @@ function removePreviewFile() {
   } catch {}
 }
 
-removePreviewFile();
+if (!IDE_BRIDGE) {
+  removePreviewFile();
+}
 
 function clearPreview(reason = 'empty') {
   const hadPreview = Boolean(livePreviewBuf) || liveState.hasPreview;
@@ -146,7 +162,9 @@ function clearPreview(reason = 'empty') {
     liveState.previewVersion += 1;
   }
   liveState.updatedAt = Date.now();
+  if (!IDE_BRIDGE) {
   removePreviewFile();
+}
 }
 
 function savePreviewBuffer(buf) {
@@ -245,54 +263,67 @@ function extractDocSummary(docObj) {
   return { docId, docName, pageName, layerCount, signature };
 }
 
-// Spawn real figcraft-cli.exe mcp process
-const child = spawn(FIGCRAFT_CLI, ['mcp', ...process.argv.slice(2)], {
-  stdio: ['pipe', 'pipe', 'pipe'],
-});
-
-child.stderr.on('data', (chunk) => {
-  process.stderr.write(chunk);
-});
-
-child.on('exit', (code, signal) => {
-  liveState.online = false;
-  liveState.status = 'offline';
-  clearPreview('disconnected');
-  try {
-    previewServer.close();
-  } catch {}
-  if (signal) {
-    process.kill(process.pid, signal);
-  } else {
-    process.exit(code ?? 0);
-  }
-});
-
-function sendToClient(msgObj) {
-  process.stdout.write(`${JSON.stringify(msgObj)}\n`);
-}
-
-function sendToChild(msgObj) {
-  if (!child.stdin.destroyed && child.stdin.writable) {
-    child.stdin.write(`${JSON.stringify(msgObj)}\n`);
-  }
-}
+let activeChild = null;
+let childReady = false;
+let activeTokenSnapshot = '';
+let savedInitializeMsg = null;
+let savedInitializedSent = false;
+let shuttingDown = false;
+let ensurePromise = null;
 
 let internalSeq = 0;
 const pendingInternal = new Map();
 const pendingClientCalls = new Map();
 
-function callChildInternal(toolName, toolArgs, timeoutMs = 15000) {
+function isStaleTokenOrConnectionError(msg) {
+  const errText = [
+    msg?.error?.message || '',
+    msg?.result?.isError ? extractTextResult(msg) : '',
+  ]
+    .join('\n')
+    .toLowerCase();
+  if (!errText) return false;
+  return (
+    errText.includes('needs its token') ||
+    errText.includes('control channel') ||
+    errText.includes('econnrefused') ||
+    errText.includes('connection refused') ||
+    errText.includes('connection reset') ||
+    errText.includes('broken pipe') ||
+    errText.includes('os error 10061') ||
+    errText.includes('os error 10054') ||
+    errText.includes('timed out')
+  );
+}
+
+function sendToClient(msgObj) {
+  process.stdout.write(`${JSON.stringify(msgObj)}\n`);
+}
+
+function sendToProc(proc, msgObj) {
+  if (proc && proc.stdin && !proc.stdin.destroyed && proc.stdin.writable) {
+    proc.stdin.write(typeof msgObj === 'string' ? `${msgObj}\n` : `${JSON.stringify(msgObj)}\n`);
+    return true;
+  }
+  return false;
+}
+
+function sendToChild(msgObj) {
+  return sendToProc(activeChild, msgObj);
+}
+
+function sendInternalRaw(proc, msgObj, timeoutMs = 8000) {
   return new Promise((resolve, reject) => {
-    const id = `__ac_${++internalSeq}`;
+    const id = msgObj.id;
     const timer = setTimeout(() => {
       if (pendingInternal.has(id)) {
         pendingInternal.delete(id);
-        reject(new Error(`Internal ${toolName} timed out after ${timeoutMs}ms`));
+        reject(new Error(`Internal ${msgObj.method || 'rpc'} timed out after ${timeoutMs}ms`));
       }
     }, timeoutMs);
 
     pendingInternal.set(id, {
+      proc,
       resolve: (msg) => {
         clearTimeout(timer);
         resolve(msg);
@@ -303,16 +334,264 @@ function callChildInternal(toolName, toolArgs, timeoutMs = 15000) {
       },
     });
 
-    sendToChild({
+    if (!sendToProc(proc, msgObj)) {
+      clearTimeout(timer);
+      pendingInternal.delete(id);
+      reject(new Error('Child stdin is not writable'));
+    }
+  });
+}
+
+async function retryClientRequest(msgId, meta) {
+  try {
+    await sleep(120);
+    await ensureChildReady({ forceRespawn: true });
+    pendingClientCalls.set(msgId, { ...meta, retried: true });
+    if (!sendToChild(meta.rawMsg)) {
+      pendingClientCalls.delete(msgId);
+      sendToClient({
+        jsonrpc: '2.0',
+        id: msgId,
+        error: { code: -32000, message: 'Failed to write retry request to figcraft-cli' },
+      });
+    }
+  } catch (err) {
+    pendingClientCalls.delete(msgId);
+    sendToClient({
       jsonrpc: '2.0',
-      id,
-      method: 'tools/call',
-      params: {
-        name: toolName,
-        arguments: toolArgs || {},
+      id: msgId,
+      error: {
+        code: -32000,
+        message: `FigCraft bridge reconnect failed: ${err instanceof Error ? err.message : String(err)}`,
       },
     });
+  }
+}
+
+function spawnChildProcess() {
+  const proc = spawn(FIGCRAFT_CLI, ['mcp', ...CLI_FORWARD_ARGS], {
+    stdio: ['pipe', 'pipe', 'pipe'],
   });
+  activeChild = proc;
+  activeTokenSnapshot = readAttachTokenSnapshot(ATTACH_PORT);
+
+  proc.stderr.on('data', (chunk) => {
+    process.stderr.write(chunk);
+  });
+
+  let procBuf = '';
+  proc.stdout.setEncoding('utf8');
+  proc.stdout.on('data', (chunk) => {
+    procBuf += chunk;
+    while (true) {
+      const nl = procBuf.indexOf('\n');
+      if (nl === -1) break;
+      const line = procBuf.slice(0, nl).trim();
+      procBuf = procBuf.slice(nl + 1);
+      if (!line) continue;
+
+      let msg;
+      try {
+        msg = JSON.parse(line);
+      } catch {
+        process.stdout.write(`${line}\n`);
+        continue;
+      }
+
+      if (typeof msg?.id === 'string' && msg.id.startsWith('__ac_') && pendingInternal.has(msg.id)) {
+        const handler = pendingInternal.get(msg.id);
+        pendingInternal.delete(msg.id);
+        handler.resolve(msg);
+        continue;
+      }
+
+      if (msg?.id !== undefined && pendingClientCalls.has(msg.id)) {
+        const meta = pendingClientCalls.get(msg.id);
+        if (
+          isStaleTokenOrConnectionError(msg) &&
+          !meta.retried &&
+          meta.rawMsg &&
+          !shuttingDown
+        ) {
+          pendingClientCalls.delete(msg.id);
+          void retryClientRequest(msg.id, meta);
+          continue;
+        }
+
+        pendingClientCalls.delete(msg.id);
+
+        if (!IDE_BRIDGE && meta.type === 'tools_list' && Array.isArray(msg?.result?.tools)) {
+          const settings = readSettings();
+          liveState.delayMs = settings.delayMs;
+          if (settings.coreToolsOnly) {
+            msg.result.tools = msg.result.tools.filter((t) => CORE_TOOLS.has(t.name));
+          }
+          sendToClient(msg);
+          continue;
+        }
+
+        if (!IDE_BRIDGE && meta.type === 'tool_call') {
+          if (meta.name === 'inspect_document' && !msg.error && !msg?.result?.isError) {
+            const docObj = parseResultPayload(extractTextResult(msg));
+            const summary = extractDocSummary(docObj);
+            if (summary) {
+              liveState.docName = summary.docName;
+              liveState.pageName = summary.pageName;
+              liveState.layerCount = summary.layerCount;
+              liveState.emptyCanvas = summary.layerCount === 0;
+              if (summary.layerCount === 0) {
+                lastCanvasSignature = summary.signature;
+                clearPreview('empty');
+              } else if (!livePreviewBuf || summary.signature !== lastCanvasSignature) {
+                lastCanvasSignature = summary.signature;
+                scheduleDebouncedPreview(meta.document);
+              }
+            }
+          } else if (meta.name === 'screenshot' && !msg.error && !msg?.result?.isError) {
+            const contents = msg?.result?.content;
+            if (Array.isArray(contents)) {
+              const img = contents.find((c) => c?.type === 'image' && c?.data);
+              if (img) {
+                savePreviewBuffer(Buffer.from(img.data, 'base64'));
+              }
+            }
+          } else if (
+            ['create_node', 'set_properties', 'run_command', 'undo', 'redo', 'batch', 'open_file'].includes(meta.name) &&
+            !msg.error &&
+            !msg?.result?.isError
+          ) {
+            scheduleDebouncedPreview(meta.document);
+          }
+        }
+
+        sendToClient(msg);
+        continue;
+      }
+
+      sendToClient(msg);
+    }
+  });
+
+  proc.on('exit', (code, signal) => {
+    for (const [id, handler] of Array.from(pendingInternal.entries())) {
+      if (handler.proc === proc) {
+        pendingInternal.delete(id);
+        handler.reject(new Error(`figcraft-cli exited (${signal || code})`));
+      }
+    }
+
+    if (proc !== activeChild) return;
+    activeChild = null;
+    childReady = false;
+
+    if (shuttingDown) {
+      return;
+    }
+
+    for (const [msgId, meta] of Array.from(pendingClientCalls.entries())) {
+      pendingClientCalls.delete(msgId);
+      if (!meta.retried && meta.rawMsg) {
+        void retryClientRequest(msgId, meta);
+      } else {
+        sendToClient({
+          jsonrpc: '2.0',
+          id: msgId,
+          error: {
+            code: -32000,
+            message: `figcraft-cli exited unexpectedly (${signal ?? code ?? 'unknown'})`,
+          },
+        });
+      }
+    }
+
+    if (!IDE_BRIDGE) {
+      liveState.status = 'idle';
+      clearPreview('disconnected');
+    }
+  });
+
+  return proc;
+}
+
+async function ensureChildReady({ forceRespawn = false } = {}) {
+  const latestToken = readAttachTokenSnapshot(ATTACH_PORT);
+  const tokenChanged = Boolean(ATTACH_PORT && latestToken && latestToken !== activeTokenSnapshot);
+  if (!forceRespawn && !tokenChanged && activeChild && childReady) {
+    return activeChild;
+  }
+
+  if (ensurePromise) {
+    return ensurePromise;
+  }
+
+  ensurePromise = (async () => {
+    try {
+      const nowToken = readAttachTokenSnapshot(ATTACH_PORT);
+      const changed = Boolean(ATTACH_PORT && nowToken && nowToken !== activeTokenSnapshot);
+      if (!forceRespawn && !changed && activeChild && childReady) {
+        return activeChild;
+      }
+
+      if (activeChild) {
+        const oldProc = activeChild;
+        activeChild = null;
+        childReady = false;
+        try {
+          oldProc.kill();
+        } catch {}
+      }
+
+      const proc = spawnChildProcess();
+      if (savedInitializeMsg) {
+        const initReq = {
+          jsonrpc: '2.0',
+          id: `__ac_reinit_${++internalSeq}`,
+          method: 'initialize',
+          params: savedInitializeMsg.params || {
+            protocolVersion: '2024-11-05',
+            capabilities: {},
+            clientInfo: { name: 'artcraft-figcraft-wrapper', version: '1.1.0' },
+          },
+        };
+        await sendInternalRaw(proc, initReq, 8000);
+        if (savedInitializedSent) {
+          sendToProc(proc, { jsonrpc: '2.0', method: 'notifications/initialized', params: {} });
+        }
+      }
+      childReady = true;
+      return proc;
+    } finally {
+      ensurePromise = null;
+    }
+  })();
+
+  return ensurePromise;
+}
+
+// Spawn initial figcraft-cli.exe process immediately
+spawnChildProcess();
+childReady = true;
+
+async function callChildInternal(toolName, toolArgs, timeoutMs = 15000) {
+  await ensureChildReady();
+  const proc = activeChild;
+  const msgObj = {
+    jsonrpc: '2.0',
+    id: `__ac_${++internalSeq}`,
+    method: 'tools/call',
+    params: {
+      name: toolName,
+      arguments: toolArgs || {},
+    },
+  };
+  let resp = await sendInternalRaw(proc, msgObj, timeoutMs);
+  if (isStaleTokenOrConnectionError(resp)) {
+    await sleep(120);
+    await ensureChildReady({ forceRespawn: true });
+    msgObj.id = `__ac_${++internalSeq}`;
+    resp = await sendInternalRaw(activeChild, msgObj, timeoutMs);
+  }
+  return resp;
 }
 
 let previewInFlight = null;
@@ -440,13 +719,15 @@ function scheduleDebouncedPreview(docRef) {
   }, 180);
 }
 
-const syncPollTimer = setInterval(() => {
-  if (liveState.status !== 'idle') return;
-  if (pendingClientCalls.size > 0) return;
-  if (!readSettings().autoPreview) return;
-  void syncCanvasState({ forceScreenshot: false });
-}, 2500);
-if (typeof syncPollTimer.unref === 'function') syncPollTimer.unref();
+const syncPollTimer = IDE_BRIDGE
+  ? null
+  : setInterval(() => {
+      if (liveState.status !== 'idle') return;
+      if (pendingClientCalls.size > 0) return;
+      if (!readSettings().autoPreview) return;
+      void syncCanvasState({ forceScreenshot: false });
+    }, 2500);
+if (syncPollTimer && typeof syncPollTimer.unref === 'function') syncPollTimer.unref();
 
 async function handleProgressiveBatch(clientId, args) {
   const commands = Array.isArray(args.commands) ? args.commands : [];
@@ -640,41 +921,53 @@ async function handleProgressiveBatch(clientId, args) {
   }
 }
 
-// Incoming JSON-RPC from parent (mcp-superassistant-proxy)
+// Incoming JSON-RPC from parent (IDE MCP client or mcp-superassistant-proxy)
 let clientBuf = '';
+let stdinChain = Promise.resolve();
 process.stdin.setEncoding('utf8');
-process.stdin.on('data', (chunk) => {
-  clientBuf += chunk;
-  while (true) {
-    const nl = clientBuf.indexOf('\n');
-    if (nl === -1) break;
-    const line = clientBuf.slice(0, nl).trim();
-    clientBuf = clientBuf.slice(nl + 1);
-    if (!line) continue;
 
-    let msg;
-    try {
-      msg = JSON.parse(line);
-    } catch {
-      sendToChild(line);
-      continue;
+async function handleIncomingLine(line) {
+  let msg;
+  try {
+    msg = JSON.parse(line);
+  } catch {
+    sendToChild(line);
+    return;
+  }
+
+  if (msg?.method === 'initialize') {
+    savedInitializeMsg = msg;
+    if (!activeChild) {
+      spawnChildProcess();
+      childReady = true;
+    } else {
+      activeTokenSnapshot = readAttachTokenSnapshot(ATTACH_PORT);
     }
+    sendToChild(msg);
+    return;
+  }
 
-    if (msg?.method === 'notifications/initialized') {
-      clientInitialized = true;
-    }
+  if (msg?.method === 'notifications/initialized') {
+    savedInitializedSent = true;
+    clientInitialized = true;
+    sendToChild(msg);
+    return;
+  }
 
-    if (msg?.method === 'tools/list' && msg.id !== undefined) {
-      clientInitialized = true;
-      pendingClientCalls.set(msg.id, { type: 'tools_list' });
-      sendToChild(msg);
-      continue;
-    }
+  if (msg?.method === 'tools/list' && msg.id !== undefined) {
+    clientInitialized = true;
+    await ensureChildReady();
+    pendingClientCalls.set(msg.id, { type: 'tools_list', rawMsg: msg, retried: false });
+    sendToChild(msg);
+    return;
+  }
 
-    if (msg?.method === 'tools/call' && msg.id !== undefined) {
-      clientInitialized = true;
-      const toolName = msg?.params?.name;
-      const toolArgs = msg?.params?.arguments || {};
+  if (msg?.method === 'tools/call' && msg.id !== undefined) {
+    clientInitialized = true;
+    const toolName = msg?.params?.name;
+    const toolArgs = msg?.params?.arguments || {};
+
+    if (!IDE_BRIDGE) {
       const settings = readSettings();
       liveState.delayMs = settings.delayMs;
 
@@ -684,104 +977,62 @@ process.stdin.on('data', (chunk) => {
         Array.isArray(toolArgs.commands) &&
         toolArgs.commands.length > 1
       ) {
+        await ensureChildReady();
         void handleProgressiveBatch(msg.id, toolArgs);
-        continue;
+        return;
       }
-
-      pendingClientCalls.set(msg.id, {
-        type: 'tool_call',
-        name: toolName,
-        document: toolArgs.document,
-      });
-      sendToChild(msg);
-      continue;
     }
 
+    await ensureChildReady();
+    pendingClientCalls.set(msg.id, {
+      type: 'tool_call',
+      name: toolName,
+      document: toolArgs.document,
+      rawMsg: msg,
+      retried: false,
+    });
     sendToChild(msg);
+    return;
   }
-});
 
-// Outgoing JSON-RPC from figcraft-cli.exe
-let childBuf = '';
-child.stdout.setEncoding('utf8');
-child.stdout.on('data', (chunk) => {
-  childBuf += chunk;
+  if (msg?.id !== undefined) {
+    await ensureChildReady();
+    pendingClientCalls.set(msg.id, {
+      type: 'rpc',
+      rawMsg: msg,
+      retried: false,
+    });
+  }
+  sendToChild(msg);
+}
+
+process.stdin.on('data', (chunk) => {
+  clientBuf += chunk;
   while (true) {
-    const nl = childBuf.indexOf('\n');
+    const nl = clientBuf.indexOf('\n');
     if (nl === -1) break;
-    const line = childBuf.slice(0, nl).trim();
-    childBuf = childBuf.slice(nl + 1);
+    const line = clientBuf.slice(0, nl).trim();
+    clientBuf = clientBuf.slice(nl + 1);
     if (!line) continue;
-
-    let msg;
-    try {
-      msg = JSON.parse(line);
-    } catch {
-      process.stdout.write(`${line}\n`);
-      continue;
-    }
-
-    if (typeof msg?.id === 'string' && msg.id.startsWith('__ac_') && pendingInternal.has(msg.id)) {
-      const handler = pendingInternal.get(msg.id);
-      pendingInternal.delete(msg.id);
-      handler.resolve(msg);
-      continue;
-    }
-
-    if (msg?.id !== undefined && pendingClientCalls.has(msg.id)) {
-      const meta = pendingClientCalls.get(msg.id);
-      pendingClientCalls.delete(msg.id);
-
-      if (meta.type === 'tools_list' && Array.isArray(msg?.result?.tools)) {
-        const settings = readSettings();
-        liveState.delayMs = settings.delayMs;
-        if (settings.coreToolsOnly) {
-          msg.result.tools = msg.result.tools.filter((t) => CORE_TOOLS.has(t.name));
-        }
-        sendToClient(msg);
-        continue;
-      }
-
-      if (meta.type === 'tool_call') {
-        if (meta.name === 'inspect_document' && !msg.error && !msg?.result?.isError) {
-          const docObj = parseResultPayload(extractTextResult(msg));
-          const summary = extractDocSummary(docObj);
-          if (summary) {
-            liveState.docName = summary.docName;
-            liveState.pageName = summary.pageName;
-            liveState.layerCount = summary.layerCount;
-            liveState.emptyCanvas = summary.layerCount === 0;
-            if (summary.layerCount === 0) {
-              lastCanvasSignature = summary.signature;
-              clearPreview('empty');
-            } else if (!livePreviewBuf || summary.signature !== lastCanvasSignature) {
-              lastCanvasSignature = summary.signature;
-              scheduleDebouncedPreview(meta.document);
-            }
-          }
-        } else if (meta.name === 'screenshot' && !msg.error && !msg?.result?.isError) {
-          const contents = msg?.result?.content;
-          if (Array.isArray(contents)) {
-            const img = contents.find((c) => c?.type === 'image' && c?.data);
-            if (img) {
-              savePreviewBuffer(Buffer.from(img.data, 'base64'));
-            }
-          }
-        } else if (
-          ['create_node', 'set_properties', 'run_command', 'undo', 'redo', 'batch', 'open_file'].includes(meta.name) &&
-          !msg.error &&
-          !msg?.result?.isError
-        ) {
-          scheduleDebouncedPreview(meta.document);
-        }
-        sendToClient(msg);
-        continue;
-      }
-    }
-
-    sendToClient(msg);
+    stdinChain = stdinChain.then(() => handleIncomingLine(line)).catch(() => {});
   }
 });
+
+function shutdownBridge() {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  if (syncPollTimer) clearInterval(syncPollTimer);
+  try {
+    if (activeChild) activeChild.kill();
+  } catch {}
+  try {
+    if (previewServer && previewServer.listening) previewServer.close();
+  } catch {}
+  process.exit(0);
+}
+
+process.stdin.on('end', shutdownBridge);
+process.stdin.on('close', shutdownBridge);
 
 // Built-in Live Canvas Preview HTTP Server (127.0.0.1:3007)
 const previewServer = http.createServer(async (req, res) => {
@@ -884,15 +1135,13 @@ previewServer.on('error', () => {
   // Ignore EADDRINUSE so a second wrapper instance never breaks MCP stdio
 });
 
-previewServer.listen(PREVIEW_PORT, '127.0.0.1');
+if (!IDE_BRIDGE) {
+  previewServer.listen(PREVIEW_PORT, '127.0.0.1');
+}
 
 process.on('SIGINT', () => {
-  try {
-    child.kill('SIGINT');
-  } catch {}
+  shutdownBridge();
 });
 process.on('SIGTERM', () => {
-  try {
-    child.kill('SIGTERM');
-  } catch {}
+  shutdownBridge();
 });
