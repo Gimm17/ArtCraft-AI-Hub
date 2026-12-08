@@ -10,6 +10,7 @@
     <Version>2.8.0</Version>
     <AssemblyTitle>ArtCraft AI Hub</AssemblyTitle>
     <Description>Executive Studio Bridge and Skills Control Center for FigCraft, GridCraft, LightCraft, DesignCraft, DeckCraft, WordCraft, PhotoCraft, and Craft Anything</Description>
+    <DefaultItemExcludes>$(DefaultItemExcludes);installer\**;dist-portable\**;release-assets\**;gemini-extension\**;gemini-proxy\**;publish\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>

@@ -803,7 +803,19 @@ namespace ArtCraftAIHub
         // ==========================================
         // 3. LAUNCHER, STOPPER & MULTI-CLIENT CONFIG SYNC
         // ==========================================
-        private void LaunchApp(string exePath, string portText, string appName, string portFlag = "--port")
+        private static bool IsPortListeningQuick(int port, int timeoutMs = 120)
+        {
+            try
+            {
+                using var tcp = new TcpClient();
+                var connectTask = tcp.ConnectAsync(System.Net.IPAddress.Loopback, port);
+                if (connectTask.Wait(timeoutMs) && tcp.Connected) return true;
+            }
+            catch { }
+            return false;
+        }
+
+        private void LaunchApp(string exePath, string portText, string appName, string portFlag = "--control")
         {
             try
             {
@@ -811,6 +823,21 @@ namespace ArtCraftAIHub
                 {
                     Log($"Executable tidak ditemukan: {exePath}", false);
                     return;
+                }
+
+                string procName = Path.GetFileNameWithoutExtension(exePath);
+                IntPtr existingHwnd = FindVisibleWindowForProcess(procName);
+                if (existingHwnd != IntPtr.Zero)
+                {
+                    bool canFocus = string.IsNullOrEmpty(portText) ||
+                                    (int.TryParse(portText, out int checkPort) && IsPortListeningQuick(checkPort));
+                    if (canFocus)
+                    {
+                        ShowWindow(existingHwnd, SW_RESTORE);
+                        SetForegroundWindow(existingHwnd);
+                        Log($"{appName} difokuskan ke depan.");
+                        return;
+                    }
                 }
 
                 string args = "";
@@ -827,7 +854,7 @@ namespace ArtCraftAIHub
                     WorkingDirectory = Path.GetDirectoryName(exePath)
                 };
                 Process.Start(psi);
-                Log($"{appName} dibuka{(string.IsNullOrEmpty(portText) ? "" : $" pada port {portText}")}.");
+                Log($"{appName} dibuka{(string.IsNullOrEmpty(portText) ? "" : $" ({portFlag} {portText})")}.");
 
                 var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
                 timer.Tick += (_, _) =>
