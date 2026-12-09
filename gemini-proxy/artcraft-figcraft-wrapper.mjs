@@ -272,8 +272,36 @@ let shuttingDown = false;
 let ensurePromise = null;
 
 let internalSeq = 0;
+const CLIENT_CALL_TIMEOUT_MS = 110_000;
 const pendingInternal = new Map();
 const pendingClientCalls = new Map();
+
+function clearPendingClientCall(msgId) {
+  const entry = pendingClientCalls.get(msgId);
+  if (!entry) return null;
+  if (entry.timer) clearTimeout(entry.timer);
+  pendingClientCalls.delete(msgId);
+  return entry;
+}
+
+function registerPendingClientCall(msgId, meta) {
+  clearPendingClientCall(msgId);
+  const timer = setTimeout(() => {
+    const expired = pendingClientCalls.get(msgId);
+    if (!expired) return;
+    pendingClientCalls.delete(msgId);
+    sendToClient({
+      jsonrpc: '2.0',
+      id: msgId,
+      error: {
+        code: -32000,
+        message: `FigCraft tool "${expired.name || 'rpc'}" timed out after ${Math.round(CLIENT_CALL_TIMEOUT_MS / 1000)}s`,
+      },
+    });
+  }, CLIENT_CALL_TIMEOUT_MS);
+  if (typeof timer.unref === 'function') timer.unref();
+  pendingClientCalls.set(msgId, { ...meta, timer });
+}
 
 function isStaleTokenOrConnectionError(msg) {
   const errText = [
@@ -291,8 +319,7 @@ function isStaleTokenOrConnectionError(msg) {
     errText.includes('connection reset') ||
     errText.includes('broken pipe') ||
     errText.includes('os error 10061') ||
-    errText.includes('os error 10054') ||
-    errText.includes('timed out')
+    errText.includes('os error 10054')
   );
 }
 
@@ -346,9 +373,9 @@ async function retryClientRequest(msgId, meta) {
   try {
     await sleep(120);
     await ensureChildReady({ forceRespawn: true });
-    pendingClientCalls.set(msgId, { ...meta, retried: true });
+    registerPendingClientCall(msgId, { ...meta, timer: null, retried: true });
     if (!sendToChild(meta.rawMsg)) {
-      pendingClientCalls.delete(msgId);
+      clearPendingClientCall(msgId);
       sendToClient({
         jsonrpc: '2.0',
         id: msgId,
@@ -356,7 +383,7 @@ async function retryClientRequest(msgId, meta) {
       });
     }
   } catch (err) {
-    pendingClientCalls.delete(msgId);
+    clearPendingClientCall(msgId);
     sendToClient({
       jsonrpc: '2.0',
       id: msgId,
@@ -406,21 +433,19 @@ function spawnChildProcess() {
       }
 
       if (msg?.id !== undefined && pendingClientCalls.has(msg.id)) {
-        const meta = pendingClientCalls.get(msg.id);
+        const meta = clearPendingClientCall(msg.id);
         if (
+          meta &&
           isStaleTokenOrConnectionError(msg) &&
           !meta.retried &&
           meta.rawMsg &&
           !shuttingDown
         ) {
-          pendingClientCalls.delete(msg.id);
           void retryClientRequest(msg.id, meta);
           continue;
         }
 
-        pendingClientCalls.delete(msg.id);
-
-        if (!IDE_BRIDGE && meta.type === 'tools_list' && Array.isArray(msg?.result?.tools)) {
+        if (!IDE_BRIDGE && meta?.type === 'tools_list' && Array.isArray(msg?.result?.tools)) {
           const settings = readSettings();
           liveState.delayMs = settings.delayMs;
           if (settings.coreToolsOnly) {
@@ -488,9 +513,9 @@ function spawnChildProcess() {
       return;
     }
 
-    for (const [msgId, meta] of Array.from(pendingClientCalls.entries())) {
-      pendingClientCalls.delete(msgId);
-      if (!meta.retried && meta.rawMsg) {
+    for (const [msgId] of Array.from(pendingClientCalls.entries())) {
+      const meta = clearPendingClientCall(msgId);
+      if (meta && !meta.retried && meta.rawMsg) {
         void retryClientRequest(msgId, meta);
       } else {
         sendToClient({
@@ -726,7 +751,7 @@ const syncPollTimer = IDE_BRIDGE
       if (pendingClientCalls.size > 0) return;
       if (!readSettings().autoPreview) return;
       void syncCanvasState({ forceScreenshot: false });
-    }, 2500);
+    }, 5000);
 if (syncPollTimer && typeof syncPollTimer.unref === 'function') syncPollTimer.unref();
 
 async function handleProgressiveBatch(clientId, args) {
@@ -867,38 +892,26 @@ async function handleProgressiveBatch(clientId, args) {
         } catch {}
       }
 
-      if (curSettings.autoPreview && (i === 0 || (i + 1) % 8 === 0) && Date.now() - lastPreviewAt >= 1200) {
+      if (curSettings.autoPreview && liveState.layerCount <= 15 && (i === 0 || (i + 1) % 8 === 0) && Date.now() - lastPreviewAt >= 1200) {
         lastPreviewAt = Date.now();
         await capturePreview(docRef, 0.4, 720);
       }
 
-      if (curSettings.delayMs > 0 && i < commands.length - 1) {
-        await sleep(curSettings.delayMs);
+      const effectiveDelay =
+        curSettings.delayMs > 0 && commands.length > 0
+          ? Math.min(curSettings.delayMs, Math.max(10, Math.floor(2500 / commands.length)))
+          : 0;
+      if (effectiveDelay > 0 && i < commands.length - 1) {
+        await sleep(effectiveDelay);
       }
     }
 
     const finalSettings = readSettings();
     liveState.delayMs = finalSettings.delayMs;
 
-    if (finalSettings.autoZoomFit) {
-      try {
-        const zoomArgs = { command: 'view.zoomFit', params: {} };
-        if (docRef !== undefined) zoomArgs.document = docRef;
-        await callChildInternal('run_command', zoomArgs, 4000);
-      } catch {}
-    }
-
     liveState.status = 'idle';
     liveState.currentLayer = '';
     liveState.updatedAt = Date.now();
-
-    if (finalSettings.autoPreview) {
-      if (docRef !== undefined) {
-        await capturePreview(docRef, 0.5, 900);
-      } else {
-        await syncCanvasState({ forceScreenshot: true });
-      }
-    }
 
     sendToClient({
       jsonrpc: '2.0',
@@ -907,6 +920,16 @@ async function handleProgressiveBatch(clientId, args) {
         content: [{ type: 'text', text: JSON.stringify(outputResults) }],
       },
     });
+
+    if (finalSettings.autoZoomFit) {
+      const zoomArgs = { command: 'view.zoomFit', params: {} };
+      if (docRef !== undefined) zoomArgs.document = docRef;
+      void callChildInternal('run_command', zoomArgs, 4000).catch(() => {});
+    }
+
+    if (finalSettings.autoPreview) {
+      scheduleDebouncedPreview(docRef);
+    }
   } catch (err) {
     liveState.status = 'idle';
     liveState.updatedAt = Date.now();
@@ -957,7 +980,7 @@ async function handleIncomingLine(line) {
   if (msg?.method === 'tools/list' && msg.id !== undefined) {
     clientInitialized = true;
     await ensureChildReady();
-    pendingClientCalls.set(msg.id, { type: 'tools_list', rawMsg: msg, retried: false });
+    registerPendingClientCall(msg.id, { type: 'tools_list', rawMsg: msg, retried: false });
     sendToChild(msg);
     return;
   }
@@ -975,16 +998,36 @@ async function handleIncomingLine(line) {
         toolName === 'batch' &&
         settings.delayMs > 0 &&
         Array.isArray(toolArgs.commands) &&
-        toolArgs.commands.length > 1
+        toolArgs.commands.length > 1 &&
+        toolArgs.commands.length <= 25
       ) {
         await ensureChildReady();
-        void handleProgressiveBatch(msg.id, toolArgs);
+        await handleProgressiveBatch(msg.id, toolArgs);
         return;
+      }
+
+      if (
+        toolName === 'screenshot' &&
+        toolArgs.maxSize === undefined &&
+        !toolArgs.node &&
+        !toolArgs.nodeId
+      ) {
+        msg = {
+          ...msg,
+          params: {
+            ...msg.params,
+            arguments: {
+              ...toolArgs,
+              maxSize: 1280,
+              scale: toolArgs.scale ?? 0.75,
+            },
+          },
+        };
       }
     }
 
     await ensureChildReady();
-    pendingClientCalls.set(msg.id, {
+    registerPendingClientCall(msg.id, {
       type: 'tool_call',
       name: toolName,
       document: toolArgs.document,
@@ -997,8 +1040,9 @@ async function handleIncomingLine(line) {
 
   if (msg?.id !== undefined) {
     await ensureChildReady();
-    pendingClientCalls.set(msg.id, {
+    registerPendingClientCall(msg.id, {
       type: 'rpc',
+      name: msg.method || 'rpc',
       rawMsg: msg,
       retried: false,
     });
@@ -1022,6 +1066,9 @@ function shutdownBridge() {
   if (shuttingDown) return;
   shuttingDown = true;
   if (syncPollTimer) clearInterval(syncPollTimer);
+  for (const [msgId] of Array.from(pendingClientCalls.entries())) {
+    clearPendingClientCall(msgId);
+  }
   try {
     if (activeChild) activeChild.kill();
   } catch {}
@@ -1095,7 +1142,7 @@ const previewServer = http.createServer(async (req, res) => {
       if (!portOpen) {
         clearPreview('disconnected');
         lastCanvasSignature = '';
-      } else if (!syncInFlight && settings.autoPreview && Date.now() - liveState.updatedAt >= 2000) {
+      } else if (!syncInFlight && pendingClientCalls.size === 0 && settings.autoPreview && Date.now() - liveState.updatedAt >= 2000) {
         await syncCanvasState({ forceScreenshot: false });
       }
     }
